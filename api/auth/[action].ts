@@ -81,18 +81,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await sb.from('otp_sessions').delete().eq('mobile', mobile);
     const { error: dbErr } = await sb.from('otp_sessions').insert({ mobile, otp, expires_at: expiresAt, attempts: 0 });
     if (dbErr) return res.status(500).json({ error: 'Failed to create OTP session.' });
-    const msgRes = await fetch('https://control.msg91.com/api/v5/flow/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', authkey: authKey },
-      body: JSON.stringify({ template_id: templateId, short_url: '0', mobiles: `91${mobile}`, OTP: otp }),
-    });
-    const data = await msgRes.json();
-    if (data.type === 'success') {
+    let msgData: { type?: string; message?: string };
+    try {
+      const msgRes = await fetch('https://control.msg91.com/api/v5/flow/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', authkey: authKey },
+        body: JSON.stringify({ template_id: templateId, short_url: '0', mobiles: `91${mobile}`, OTP: otp }),
+      });
+      msgData = await msgRes.json() as { type?: string; message?: string };
+    } catch {
+      await sb.from('otp_sessions').delete().eq('mobile', mobile);
+      return res.status(500).json({ error: 'OTP service unreachable. Check MSG91 credentials in Vercel env vars.' });
+    }
+    if (msgData.type === 'success') {
       const masked = `+91 ${mobile.slice(0, 2)}****${mobile.slice(-2)}`;
       return res.status(200).json({ success: true, phone: mobile, maskedPhone: masked, riderName: rider.name, provider: 'msg91' });
     }
     await sb.from('otp_sessions').delete().eq('mobile', mobile);
-    return res.status(400).json({ error: (data as { message?: string }).message ?? 'Failed to send OTP.' });
+    return res.status(400).json({ error: msgData.message ?? 'Failed to send OTP.' });
   }
 
   // POST /api/auth/verify-otp
