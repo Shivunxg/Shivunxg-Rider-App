@@ -1,0 +1,7 @@
+{
+  "name": "RiderFlow powered by Sendit",
+  "description": "A comprehensive rider management system for recruiters and admins to streamline onboarding and monitor daily performance.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

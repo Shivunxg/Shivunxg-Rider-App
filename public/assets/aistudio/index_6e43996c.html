@@ -1,0 +1,97 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>RiderFlow powered by Sendit</title>
+    
+    <!-- Mobile App Settings -->
+    <meta name="theme-color" content="#0047AB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RiderFlow">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%231d5db0' /%3E%3Cpath d='M45 25 V75 M35 50 H75 L65 40 M75 50 L65 60' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' fill='none' /%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231d5db0'/%3E%3Ccircle cx='50' cy='50' r='35' fill='%231d5db0' /%3E%3Cpath d='M45 30 V70 M35 50 H70 L62 42 M70 50 L62 58' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none' /%3E%3C/svg%3E">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+      :root {
+        --safe-top: env(safe-area-inset-top);
+        --safe-bottom: env(safe-area-inset-bottom);
+      }
+      
+      html {
+        height: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        font-family: 'Inter', sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior: none;
+        overflow: hidden;
+        height: 100%;
+        width: 100%;
+        user-select: none;
+      }
+
+      #root {
+        height: 100%;
+        overflow: hidden;
+      }
+      
+      input, textarea {
+        user-select: text;
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .safe-area-bottom {
+        padding-bottom: var(--safe-bottom);
+      }
+      
+      .safe-area-top {
+        padding-top: var(--safe-top);
+      }
+
+      img {
+        -webkit-touch-callout: none;
+      }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "recharts": "https://esm.sh/recharts@^3.6.0",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
+    "firebase/": "https://esm.sh/firebase@^12.7.0/",
+    "@firebase/app": "https://esm.sh/@firebase/app@^0.14.6",
+    "@firebase/firestore": "https://esm.sh/@firebase/firestore@^4.9.3",
+    "@firebase/auth": "https://esm.sh/@firebase/auth@^1.12.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-slate-50 text-slate-900 selection:bg-indigo-100">
+    <div id="root"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Deep Forest Pine Dark Anchor (replaces cool navy) */
+  --color-navy: #173F33;
+  --color-on-navy: #FFFFFF;
+  --color-navy-surface: #1E4D3F;
+  --color-on-navy-surface: #ECFDF5;
+  --color-navy-muted: #A7C4BA;
+  --color-navy-border: #285E4E;
+
+  /* Golden Amber Hero & Tangerine Accents from Reference UI */
+  --color-amber-hero: #EBB941;
+  --color-on-amber-hero: #173F33;
+  --color-amber-border: #DCA628;
+  --color-tangerine: #EC6A2C;
+  --color-on-tangerine: #FFFFFF;
+  --color-tangerine-soft: #FFF1EA;
+  --color-on-tangerine-soft: #B94815;
+
+  --color-success: #0D9488;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #CCFBF1;
+  --color-on-success-container: #115E59;
+
+  --color-warning: #D97706;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #92400E;
+
+  --color-danger: #DC2626;
+  --color-on-danger: #FFFFFF;
+  --color-danger-container: #FEE2E2;
+  --color-on-danger-container: #991B1B;
+
+  --color-map-bg: #ECFDF5;
+  --color-map-grid: #D1FAE5;
+
+  /* Deep Pine Primary & Soft Mint-Cream Surfaces */
+  --color-light-primary: #1A4D3E;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #E6F2EE;
+  --color-light-on-primary-container: #143D31;
+  --color-light-secondary: #EC6A2C;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FFF1EA;
+  --color-light-on-secondary-container: #9A3412;
+  --color-light-error: #DC2626;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FEE2E2;
+  --color-light-on-error-container: #991B1B;
+
+  --color-light-background: #F4F7F5;
+  --color-light-on-background: #132B24;
+  --color-light-surface: #F4F7F5;
+  --color-light-on-surface: #132B24;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F8FAF9;
+  --color-light-surface-container: #EEF2F0;
+  --color-light-surface-container-high: #E2E8E5;
+  --color-light-surface-container-highest: #CBD5D0;
+  --color-light-on-surface-variant: #526760;
+  --color-light-outline: #748881;
+  --color-light-outline-variant: #E1E7E4;
+
+  --color-dark-primary: #34D399;
+  --color-dark-on-primary: #064E3B;
+  --color-dark-primary-container: #065F46;
+  --color-dark-on-primary-container: #D1FAE5;
+  --color-dark-secondary: #FB923C;
+  --color-dark-on-secondary: #431407;
+  --color-dark-secondary-container: #1E4D3F;
+  --color-dark-on-secondary-container: #ECFDF5;
+  --color-dark-error: #F87171;
+  --color-dark-on-error: #450A0A;
+  --color-dark-error-container: #7F1D1D;
+  --color-dark-on-error-container: #FEE2E2;
+  --color-dark-background: #0E231D;
+  --color-dark-on-background: #F8FAFC;
+  --color-dark-surface: #0E231D;
+  --color-dark-on-surface: #F8FAFC;
+  --color-dark-surface-container-lowest: #091713;
+  --color-dark-surface-container-low: #173F33;
+  --color-dark-surface-container: #173F33;
+  --color-dark-surface-container-high: #285E4E;
+  --color-dark-surface-container-highest: #3B7765;
+  --color-dark-on-surface-variant: #CBD5E1;
+  --color-dark-outline: #64748B;
+  --color-dark-outline-variant: #285E4E;
+
+  --font-display: "Wix Madefor Display", system-ui, -apple-system, sans-serif;
+  --font-headline: "Wix Madefor Display", system-ui, -apple-system, sans-serif;
+  --font-title: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-label: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    --font-display: "Wix Madefor Display", system-ui, -apple-system, sans-serif;
+    --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #F4F7F5;
+    color: #132B24;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, .font-display, .font-headline {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* Ensure Leaflet map layers sit cleanly below application overlays and modals */
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 0;
+  background-color: #DCFCE7;
+}
+
+.dark .leaflet-container {
+  background-color: #0F172A;
+}
+
+.dark-map-tiles .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(4px);
+  color: #475569 !important;
+  padding: 2px 6px !important;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #818cf8 !important;
+}
+
+.rider-marker-icon,
+.waypoint-marker-icon {
+  background: transparent;
+  border: none;
+}
+
+@keyframes rider-pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.rider-live-halo {
+  animation: rider-pulse-ring 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rider-live-halo {
+    animation: none;
+  }
+}

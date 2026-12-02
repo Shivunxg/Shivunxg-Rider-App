@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ------------------------------------------------------------
+    // PURE HELPERS
+    // ------------------------------------------------------------
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function isAdmin() { 
+      return isSignedIn() && (
+        getUserData().get('role', '') == 'ADMIN' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.uid == 'jsLHYBI7zOSLdAC9uvncOXOpO6h1' ||
+        (request.auth.token.email != null && request.auth.token.email.lower() == 'shivunxg@gmail.com') ||
+        (request.auth.token.email != null && request.auth.token.email.lower() == 'shivashankar@sendit.co.in')
+      ); 
+    }
+
+    function getUserData() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : {};
+    }
+
+    function hasRole(role) {
+      let data = getUserData();
+      return isSignedIn() && data.get('role', '') == role;
+    }
+
+    function isAtLeastManager() {
+      let data = getUserData();
+      return isAdmin() || data.get('role', '') == 'MANAGER';
+    }
+
+    function isAtLeastTeamLead() {
+      let data = getUserData();
+      return isAtLeastManager() || data.get('role', '') == 'TEAM_LEAD';
+    }
+
+    function isAtLeastRecruiter() {
+      let data = getUserData();
+      return isAtLeastTeamLead() || data.get('role', '') == 'RECRUITER';
+    }
+
+    // ------------------------------------------------------------
+    // ENTITY VALIDATORS - More flexible for partial updates
+    // ------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'role']) &&
+             data.id is string &&
+             data.role in ['ADMIN', 'MANAGER', 'TEAM_LEAD', 'RECRUITER', 'RIDER'];
+    }
+
+    function isValidRider(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'status', 'recruiterId']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.name is string && data.name.size() > 0 &&
+             data.phone is string && data.phone.size() >= 10 &&
+             data.status in ['PENDING', 'ACTIVE', 'SUSPENDED', 'OFFBOARDED'] &&
+             data.recruiterId is string;
+    }
+
+    function isValidMetric(data) {
+      return data.get('date', '2000-01-01') is string;
+    }
+
+    // ------------------------------------------------------------
+    // GLOBAL CATCH-ALL
+    // ------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------
+    // COLLECTION RULES
+    // ------------------------------------------------------------
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false; 
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) || isAdmin() || (isAtLeastManager() && (incoming().role == 'TEAM_LEAD' || incoming().role == 'RECRUITER'));
+      allow update: if isOwner(userId) || isAdmin() || (isAtLeastManager() && (incoming().role == 'TEAM_LEAD' || incoming().role == 'RECRUITER'));
+      allow delete: if isAdmin() || isAtLeastManager();
+    }
+ 
+    match /riders/{riderId} {
+      allow read: if isSignedIn(); 
+      allow create, update: if isAtLeastRecruiter() && isValidRider(incoming());
+      allow delete: if isAdmin() || isAtLeastManager();
+ 
+      match /metrics/{metricId} {
+        allow read: if isSignedIn();
+        allow create, update: if isAtLeastRecruiter() && isValidMetric(incoming());
+        allow delete: if isAdmin() || isAtLeastManager();
+      }
+    }
+ 
+    match /clients/{clientId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAtLeastManager();
+      allow delete: if isAdmin();
+    }
+ 
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow write: if isAtLeastTeamLead();
+    }
+ 
+    match /tickets/{ticketId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isAtLeastRecruiter();
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isOwner(incoming().userId) || isOwner(existing().userId);
+      allow create: if isSignedIn();
+      allow update: if isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isOwner(existing().userId);
+    }
+  }
+}
