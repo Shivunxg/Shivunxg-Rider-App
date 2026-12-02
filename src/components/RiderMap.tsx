@@ -222,7 +222,7 @@ export const RiderMap: React.FC<RiderMapProps> = ({
       riderMarkerRef.current.setIcon(icon);
     }
 
-    const trailCoords: [number, number][] = telemetry.trail.map((pt) => [
+    const trailCoords: [number, number][] = (telemetry.trail ?? []).map((pt) => [
       pt.lat,
       pt.lng,
     ]);
