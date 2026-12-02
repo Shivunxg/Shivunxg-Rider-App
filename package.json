@@ -9,6 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "@supabase/supabase-js": "^2.49.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
