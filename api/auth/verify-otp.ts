@@ -49,7 +49,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   await sb.from('rider_sessions').insert({ token, rider_id: rider.id, mobile, expires_at: expiresAt });
 
-  // Initial telemetry shape expected by App.tsx
+  // Map snake_case DB row to camelCase Rider shape expected by App.tsx
+  const riderOut = {
+    id: rider.id,
+    name: rider.name,
+    phone: rider.phone,
+    status: rider.status,
+    recruiterId: rider.recruiter_id,
+    onboardingDate: rider.onboarding_date,
+    vehicleType: rider.vehicle_type,
+    city: rider.city,
+    clientName: rider.client_name,
+    earningType: rider.earning_type,
+    clientId: rider.client_id,
+    plate: rider.plate,
+    performanceHistory: rider.performance_history ?? [],
+    achievements: rider.achievements ?? [],
+    loyaltyLevel: rider.loyalty_level,
+    completedModules: rider.completed_modules ?? [],
+    isOnline: rider.is_online ?? false,
+    currentCheckIn: rider.current_check_in ?? null,
+    photoUrl: rider.photo_url,
+    aadhaarUrl: rider.aadhaar_url,
+    licenseUrl: rider.license_url,
+  };
+
   const telemetry = {
     riderId: rider.id,
     lat: null,
@@ -58,5 +82,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     lastSeen: rider.current_check_in?.lastSeen ?? null,
   };
 
-  return res.status(200).json({ authenticated: true, token, rider, telemetry });
+  return res.status(200).json({ authenticated: true, token, rider: riderOut, telemetry });
 }

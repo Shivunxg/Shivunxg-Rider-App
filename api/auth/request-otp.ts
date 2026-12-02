@@ -45,7 +45,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
   const data = await response.json();
 
-  if (data.type === 'success') return res.status(200).json({ success: true });
+  if (data.type === 'success') {
+    const masked = `+91 ${mobile.slice(0, 2)}****${mobile.slice(-2)}`;
+    return res.status(200).json({
+      success: true,
+      phone: mobile,
+      maskedPhone: masked,
+      riderName: rider.name,
+      provider: 'msg91',
+    });
+  }
 
   await sb.from('otp_sessions').delete().eq('mobile', mobile);
   return res.status(400).json({ error: data.message ?? 'Failed to send OTP.' });

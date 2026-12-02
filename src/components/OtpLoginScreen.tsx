@@ -84,7 +84,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
       const res = await fetch('/api/auth/request-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: phoneInput }),
+        body: JSON.stringify({ mobile: phoneInput }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -118,7 +118,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
       const res = await fetch('/api/auth/verify-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: normalizedPhone, otp: code }),
+        body: JSON.stringify({ mobile: normalizedPhone, otp: code }),
       });
       const data = await res.json();
       if (!res.ok) {
