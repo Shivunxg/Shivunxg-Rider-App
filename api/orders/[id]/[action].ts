@@ -1,0 +1,115 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { randomInt } from 'crypto';
+import { supabaseAdmin, verifyRiderToken } from '../../_supabase.js';
+
+const VALID_TRANSITIONS: Record<string, string[]> = {
+  PENDING:       ['ASSIGNED'],
+  ASSIGNED:      ['PICKED_UP', 'CANCELLED'],
+  PICKED_UP:     ['DELIVERED', 'UNDELIVERED', 'RTO_INITIATED'],
+  UNDELIVERED:   ['RTO_INITIATED'],
+  RTO_INITIATED: ['RTO_COMPLETED'],
+};
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const action = req.query.action as string;
+  const orderId = req.query.id as string;
+
+  const riderId = await verifyRiderToken(req);
+  if (!riderId) return res.status(401).json({ error: 'Unauthorized.' });
+
+  const sb = supabaseAdmin();
+
+  // PATCH /api/orders/:id/status
+  if (action === 'status') {
+    if (req.method !== 'PATCH' && req.method !== 'POST') return res.status(405).end();
+    const { status, failureReason, failureNotes, codCollected, paymentMethod, lat, lng } = req.body ?? {};
+    if (!status) return res.status(400).json({ error: 'status is required.' });
+    const { data: order } = await sb.from('delivery_orders').select('*').eq('id', orderId).eq('rider_id', riderId).single();
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    const allowed = VALID_TRANSITIONS[order.status as string] ?? [];
+    if (!allowed.includes(status)) {
+      return res.status(400).json({ error: `Cannot transition from ${order.status} to ${status}.` });
+    }
+    const now = new Date().toISOString();
+    const patch: Record<string, unknown> = { status };
+    if (status === 'PICKED_UP') patch.picked_up_at = now;
+    if (status === 'DELIVERED') {
+      patch.delivered_at = now;
+      if (codCollected != null) patch.payment_collected = codCollected;
+      if (paymentMethod) patch.payment_method = paymentMethod;
+      if (codCollected) patch.payment_collected_at = now;
+    }
+    if (status === 'UNDELIVERED') {
+      patch.undelivered_at = now;
+      if (failureReason) patch.failure_reason = failureReason;
+      if (failureNotes) patch.failure_notes = failureNotes;
+      patch.attempt_count = ((order.attempt_count as number) ?? 0) + 1;
+    }
+    if (status === 'RTO_INITIATED') patch.rto_initiated_at = now;
+    if (status === 'RTO_COMPLETED') patch.rto_completed_at = now;
+    const { data: updated, error } = await sb.from('delivery_orders').update(patch).eq('id', orderId).select('*').single();
+    if (error) return res.status(500).json({ error: 'Failed to update order.' });
+    if (lat != null && lng != null) {
+      await sb.from('rider_locations').upsert({ rider_id: riderId, lat, lng, updated_at: now });
+    }
+    return res.status(200).json({ success: true, order: updated });
+  }
+
+  // POST /api/orders/:id/send-otp
+  if (action === 'send-otp') {
+    if (req.method !== 'POST') return res.status(405).end();
+    const { data: order } = await sb.from('delivery_orders').select('id,customer_phone,status').eq('id', orderId).eq('rider_id', riderId).single();
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    if (order.status !== 'PICKED_UP') {
+      return res.status(400).json({ error: 'Order must be in PICKED_UP status to send delivery OTP.' });
+    }
+    const authKey = process.env.MSG91_AUTH_KEY;
+    const templateId = process.env.MSG91_DELIVERY_OTP_TEMPLATE_ID;
+    if (!authKey || !templateId) return res.status(500).json({ error: 'Delivery OTP service not configured.' });
+    const otp = randomInt(100000, 1000000).toString();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    const sessionKey = `order:${orderId}`;
+    await sb.from('otp_sessions').delete().eq('mobile', sessionKey);
+    await sb.from('otp_sessions').insert({ mobile: sessionKey, otp, expires_at: expiresAt, attempts: 0 });
+    const phone = (order.customer_phone as string).replace(/\D/g, '');
+    const mobile = phone.length === 10 ? `91${phone}` : phone;
+    const msgRes = await fetch('https://control.msg91.com/api/v5/flow/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', authkey: authKey },
+      body: JSON.stringify({ template_id: templateId, short_url: '0', mobiles: mobile, OTP: otp }),
+    });
+    const data = await msgRes.json();
+    if (data.type === 'success') return res.status(200).json({ success: true });
+    await sb.from('otp_sessions').delete().eq('mobile', sessionKey);
+    return res.status(400).json({ error: (data as { message?: string }).message ?? 'Failed to send delivery OTP.' });
+  }
+
+  // POST /api/orders/:id/verify-otp
+  if (action === 'verify-otp') {
+    if (req.method !== 'POST') return res.status(405).end();
+    const { otp } = req.body ?? {};
+    if (!otp) return res.status(400).json({ error: 'OTP is required.' });
+    const sessionKey = `order:${orderId}`;
+    const { data: session } = await sb.from('otp_sessions').select('*').eq('mobile', sessionKey).single();
+    if (!session) return res.status(400).json({ error: 'OTP expired or not sent. Send OTP first.' });
+    if (new Date(session.expires_at as string) < new Date()) {
+      await sb.from('otp_sessions').delete().eq('mobile', sessionKey);
+      return res.status(400).json({ error: 'OTP expired. Send a new one.' });
+    }
+    if ((session.attempts as number) >= 5) {
+      await sb.from('otp_sessions').delete().eq('mobile', sessionKey);
+      return res.status(400).json({ error: 'Too many attempts. Send a new OTP.' });
+    }
+    if (session.otp !== String(otp)) {
+      await sb.from('otp_sessions').update({ attempts: (session.attempts as number) + 1 }).eq('mobile', sessionKey);
+      const left = 4 - (session.attempts as number);
+      return res.status(400).json({ error: `Incorrect OTP. ${left} attempt${left !== 1 ? 's' : ''} remaining.` });
+    }
+    await sb.from('otp_sessions').delete().eq('mobile', sessionKey);
+    const now = new Date().toISOString();
+    const { data: order } = await sb.from('delivery_orders').update({ status: 'DELIVERED', delivered_at: now, payment_collected_at: now }).eq('id', orderId).eq('rider_id', riderId).select('*').single();
+    return res.status(200).json({ success: true, order });
+  }
+
+  return res.status(404).end();
+}
