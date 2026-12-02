@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
-  Compass,
   LogOut,
   Package,
   Phone,
@@ -905,18 +904,6 @@ export default function App() {
                       ? 'End Shift & Cash Reconciliation'
                       : 'Start Shift'}
                   </button>
-
-                  <button
-            type="button"
-            onClick={() => {
-              setShowProfileMenu(false);
-              window.location.search = '?portal=mgmt';
-            }}
-            className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold hover:bg-light-surface-container text-light-primary cursor-pointer flex items-center gap-2"
-          >
-            <Compass className="w-3.5 h-3.5" />
-            <span>Switch to Management Portal</span>
-          </button>
 
                   <button
                     type="button"
