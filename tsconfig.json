@@ -24,5 +24,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "public/assets/aistudio"]
+  "exclude": ["dist", "public/assets/aistudio", "api"]
 }
