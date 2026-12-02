@@ -4,3 +4,10 @@ dist/
 .env.local
 .vercel/
 *.local
+
+# Capacitor / Android build artefacts
+android/app/build/
+android/.gradle/
+android/build/
+android/.idea/
+android/local.properties

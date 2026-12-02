@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sendit Rider</string>
+    <string name="title_activity_main">Sendit Rider</string>
+    <string name="package_name">in.sendit.rider</string>
+    <string name="custom_url_scheme">in.sendit.rider</string>
+</resources>
