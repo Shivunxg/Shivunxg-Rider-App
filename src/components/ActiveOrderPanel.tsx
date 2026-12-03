@@ -49,15 +49,15 @@ export function ActiveOrderPanel({ order, submitting, errorBanner, onTransitionS
           <span className="text-xs font-semibold text-tangerine uppercase tracking-wide">Order #{order.id.slice(-6)}</span>
           <span className="px-2 py-0.5 rounded-full bg-amber-hero/20 text-navy text-xs font-bold">{order.status}</span>
         </div>
-        <p className="font-semibold text-light-on-surface">{order.customer_name}</p>
-        <p className="text-sm text-light-on-surface-variant">{order.delivery_address}</p>
-        {order.is_cod && (
-          <p className="text-sm font-semibold text-tangerine">COD: ₹{order.cod_amount}</p>
+        <p className="font-semibold text-light-on-surface">{order.customerName}</p>
+        <p className="text-sm text-light-on-surface-variant">{order.deliveryAddress}</p>
+        {order.isCOD && (
+          <p className="text-sm font-semibold text-tangerine">COD: ₹{order.codAmount}</p>
         )}
       </div>
 
       <div className="flex flex-col gap-2 mt-auto">
-        {order.status === 'ASSIGNED' && (
+        {order.status === 'PENDING' && (
           <button
             disabled={submitting}
             onClick={() => onTransitionStatus(order.id, 'PICKED_UP')}

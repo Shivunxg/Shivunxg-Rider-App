@@ -82,6 +82,10 @@ export interface Rider {
   photoUrl?: string;
   aadhaarUrl?: string;
   licenseUrl?: string;
+  hubId?: string;
+  hubName?: string;
+  activeHubId?: string;
+  activeHubName?: string;
 }
 
 export type SosCategory =

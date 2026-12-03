@@ -143,36 +143,98 @@ export default function App() {
       import.meta.env.VITE_SUPABASE_ANON_KEY as string,
     );
 
-    // Convert Supabase snake_case row to camelCase Rider
-    const toRider = (row: Record<string, unknown>): Rider => ({
-      id: row.id as string,
-      name: row.name as string,
-      phone: row.phone as string,
-      status: row.status as Rider['status'],
-      recruiterId: row.recruiter_id as string,
-      onboardingDate: row.onboarding_date as string,
-      vehicleType: row.vehicle_type as string,
-      city: row.city as string,
-      clientName: row.client_name as string,
-      earningType: row.earning_type as string,
-      clientId: row.client_id as string | undefined,
-      performanceHistory: (row.performance_history as Rider['performanceHistory']) ?? [],
-      achievements: (row.achievements as string[]) ?? [],
-      loyaltyLevel: row.loyalty_level as number,
-      completedModules: (row.completed_modules as string[]) ?? [],
-      isOnline: row.is_online as boolean,
-      currentCheckIn: row.current_check_in as Rider['currentCheckIn'],
-      photoUrl: row.photo_url as string | undefined,
+    // Convert snake_case DB row → camelCase DeliveryOrder
+    const fromDbOrder = (row: Record<string, unknown>): DeliveryOrder => ({
+      id:                    row.id as string,
+      waresyncOrderId:       row.waresync_order_id as string | undefined,
+      riderId:               row.rider_id as string,
+      customerName:          row.customer_name as string,
+      customerPhone:         row.customer_phone as string,
+      deliveryAddress:       row.delivery_address as string,
+      city:                  row.city as string,
+      pincode:               row.pincode as string,
+      lat:                   row.lat as number | undefined,
+      lng:                   row.lng as number | undefined,
+      hubLat:                row.hub_lat as number | undefined,
+      hubLng:                row.hub_lng as number | undefined,
+      items:                 (row.items as DeliveryOrder['items']) ?? [],
+      scheduledDate:         row.scheduled_date as string,
+      clientName:            row.client_name as string | undefined,
+      hubName:               (row.hub_name as string) ?? '',
+      hubAddress:            (row.hub_address as string) ?? '',
+      status:                row.status as DeliveryOrder['status'],
+      specialInstructions:   row.special_instructions as string | undefined,
+      deliveryOtp:           row.delivery_otp as string | undefined,
+      isCOD:                 (row.is_cod as boolean) ?? false,
+      codAmount:             row.cod_amount as number | undefined,
+      paymentCollected:      row.payment_collected as boolean | undefined,
+      paymentMethod:         row.payment_method as DeliveryOrder['paymentMethod'],
+      paymentCollectedAt:    row.payment_collected_at as string | undefined,
+      codReconciled:         row.cod_reconciled as boolean | undefined,
+      codReconciledAt:       row.cod_reconciled_at as string | undefined,
+      codReconciledBy:       row.cod_reconciled_by as string | undefined,
+      prePickupPhotoUrl:     row.pre_pickup_photo_url as string | undefined,
+      deliveryPhotoUrl:      row.delivery_photo_url as string | undefined,
+      attemptPhotoUrl:       row.attempt_photo_url as string | undefined,
+      paymentPhotoUrl:       row.payment_photo_url as string | undefined,
+      paymentCorrectedBy:    row.payment_corrected_by as string | undefined,
+      paymentCorrectedAt:    row.payment_corrected_at as string | undefined,
+      paymentPreviousMethod: row.payment_previous_method as string | undefined,
+      paymentAiVerdict:      row.payment_ai_verdict as DeliveryOrder['paymentAiVerdict'],
+      paymentAiReason:       row.payment_ai_reason as string | undefined,
+      paymentAiVerifiedAt:   row.payment_ai_verified_at as string | undefined,
+      failureReason:         row.failure_reason as DeliveryOrder['failureReason'],
+      failureNotes:          row.failure_notes as string | undefined,
+      attemptCount:          (row.attempt_count as number) ?? 0,
+      pickedUpAt:            row.picked_up_at as string | undefined,
+      deliveredAt:           row.delivered_at as string | undefined,
+      undeliveredAt:         row.undelivered_at as string | undefined,
+      rtoInitiatedAt:        row.rto_initiated_at as string | undefined,
+      rtoCompletedAt:        row.rto_completed_at as string | undefined,
+      pickupIssueType:       row.pickup_issue_type as string | undefined,
+      pickupIssuePhotoUrl:   row.pickup_issue_photo_url as string | undefined,
+      pickupIssueReportedAt: row.pickup_issue_reported_at as string | undefined,
+      createdAt:             row.created_at as string,
     });
+
+    // Convert Supabase snake_case row to camelCase Rider
+    const toRider = (row: Record<string, unknown>): Rider => {
+      const hub       = row.hub       as { id: string; name: string } | null | undefined;
+      const activeHub = row.active_hub as { id: string; name: string } | null | undefined;
+      return {
+        id: row.id as string,
+        name: row.name as string,
+        phone: row.phone as string,
+        status: row.status as Rider['status'],
+        recruiterId: row.recruiter_id as string,
+        onboardingDate: row.onboarding_date as string,
+        vehicleType: row.vehicle_type as string,
+        city: row.city as string,
+        clientName: row.client_name as string,
+        earningType: row.earning_type as string,
+        clientId: row.client_id as string | undefined,
+        hubId: hub?.id ?? row.hub_id as string | undefined,
+        hubName: hub?.name,
+        activeHubId: activeHub?.id ?? row.active_hub_id as string | undefined,
+        activeHubName: activeHub?.name,
+        performanceHistory: (row.performance_history as Rider['performanceHistory']) ?? [],
+        achievements: (row.achievements as string[]) ?? [],
+        loyaltyLevel: row.loyalty_level as number,
+        completedModules: (row.completed_modules as string[]) ?? [],
+        isOnline: row.is_online as boolean,
+        currentCheckIn: row.current_check_in as Rider['currentCheckIn'],
+        photoUrl: row.photo_url as string | undefined,
+      };
+    };
 
     // Load initial state
     Promise.all([
       supabase.from('delivery_orders').select('*').eq('rider_id', targetRiderId).order('created_at', { ascending: false }),
-      supabase.from('riders').select('*').eq('id', targetRiderId).single(),
+      supabase.from('riders').select('*, hub:hubs!hub_id(id,name), active_hub:hubs!active_hub_id(id,name)').eq('id', targetRiderId).single(),
       supabase.from('sos_alerts').select('*').eq('rider_id', targetRiderId).order('created_at', { ascending: false }),
       supabase.from('rider_locations').select('lat,lng').eq('rider_id', targetRiderId).single(),
     ]).then(([ordersRes, riderRes, sosRes, locRes]) => {
-      if (ordersRes.data) setOrders(ordersRes.data as DeliveryOrder[]);
+      if (ordersRes.data) setOrders((ordersRes.data as Record<string, unknown>[]).map(fromDbOrder));
       if (riderRes.data) {
         const r = toRider(riderRes.data as Record<string, unknown>);
         setRider(r);
@@ -193,17 +255,21 @@ export default function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_orders', filter: `rider_id=eq.${targetRiderId}` },
         (payload) => {
           if (payload.eventType === 'INSERT') {
-            const o = payload.new as DeliveryOrder;
+            const o = fromDbOrder(payload.new as Record<string, unknown>);
             setOrders((prev) => prev.some((x) => x.id === o.id) ? prev : [o, ...prev]);
           } else if (payload.eventType === 'UPDATE') {
-            const o = payload.new as DeliveryOrder;
+            const o = fromDbOrder(payload.new as Record<string, unknown>);
             setOrders((prev) => prev.map((x) => (x.id === o.id ? o : x)));
             setErrorBanner(null);
           }
         })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'riders', filter: `id=eq.${targetRiderId}` },
-        (payload) => {
-          setRider(toRider(payload.new as Record<string, unknown>));
+        () => {
+          // Re-fetch with hub join so hubName is always populated
+          supabase.from('riders')
+            .select('*, hub:hubs!hub_id(id,name), active_hub:hubs!active_hub_id(id,name)')
+            .eq('id', targetRiderId).single()
+            .then(({ data }) => { if (data) setRider(toRider(data as Record<string, unknown>)); });
         })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sos_alerts', filter: `rider_id=eq.${targetRiderId}` },
         (payload) => {
@@ -889,6 +955,11 @@ export default function App() {
                     <div className="text-xs text-light-on-surface-variant font-mono">
                       {rider.phone} · {rider.plate || rider.city}
                     </div>
+                    {(rider.activeHubName ?? rider.hubName) && (
+                      <div className="text-xs text-light-on-surface-variant mt-0.5">
+                        {rider.activeHubId ? '⇄ ' : ''}{rider.activeHubName ?? rider.hubName}
+                      </div>
+                    )}
                   </div>
 
                   <button
