@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomInt } from 'crypto';
 import { supabaseAdmin, verifyRiderToken } from '../../_supabase.js';
+import { notifyWaresync } from '../../_waresync.js';
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
   PENDING:       ['ASSIGNED'],
@@ -51,6 +52,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (error) return res.status(500).json({ error: 'Failed to update order.' });
     if (lat != null && lng != null) {
       await sb.from('rider_locations').upsert({ rider_id: riderId, lat, lng, updated_at: now });
+    }
+    // Notify Waresync of status change (best-effort, non-blocking)
+    if (updated?.wms_order_id) {
+      const wmsStatus: Record<string, string> = {
+        DELIVERED: 'delivered',
+        UNDELIVERED: 'failed',
+        RTO_INITIATED: 'rto',
+        PICKED_UP: 'picked_up',
+        ASSIGNED: 'in_transit',
+      };
+      const mappedStatus = wmsStatus[status];
+      if (mappedStatus) {
+        void notifyWaresync({
+          wms_order_id: updated.wms_order_id,
+          status: mappedStatus,
+          rider_id: riderId,
+          delivered_at: updated.delivered_at ?? null,
+          proof_url: null,
+          failure_reason: updated.failure_reason ?? null,
+          lat: lat ?? null,
+          lng: lng ?? null,
+        });
+      }
     }
     return res.status(200).json({ success: true, order: updated });
   }
