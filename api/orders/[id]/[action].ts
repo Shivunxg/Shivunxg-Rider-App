@@ -4,7 +4,7 @@ import { supabaseAdmin, verifyRiderToken } from '../../_supabase.js';
 import { notifyWaresync } from '../../_waresync.js';
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
-  PENDING:       ['ASSIGNED'],
+  PENDING:       ['ASSIGNED', 'PICKED_UP', 'CANCELLED'],
   ASSIGNED:      ['PICKED_UP', 'CANCELLED'],
   PICKED_UP:     ['DELIVERED', 'UNDELIVERED', 'RTO_INITIATED'],
   UNDELIVERED:   ['RTO_INITIATED'],
