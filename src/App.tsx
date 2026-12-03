@@ -1209,7 +1209,7 @@ export default function App() {
         {activeTab === 'logs' && (
           <ShiftHeartbeatView
             rider={rider}
-            orders={orders}
+            orders={orders.filter(o => o.scheduledDate === new Date().toISOString().slice(0, 10))}
             onShiftAction={handleShiftAction}
             onOpenReconciliation={() => setActiveTab('reconcile')}
           />

@@ -69,7 +69,7 @@ export function ShiftHeartbeatView({ rider, orders, onShiftAction, onOpenReconci
           <ul className="divide-y divide-light-outline-variant">
             {orders.slice(0, 10).map((o) => (
               <li key={o.id} className="px-4 py-3 flex items-center justify-between gap-2">
-                <span className="text-sm text-light-on-surface truncate">{o.customer_name}</span>
+                <span className="text-sm text-light-on-surface truncate">{o.customerName}</span>
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                   o.status === 'DELIVERED' ? 'bg-success/10 text-success' :
                   o.status === 'UNDELIVERED' ? 'bg-danger/10 text-danger' :

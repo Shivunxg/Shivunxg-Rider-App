@@ -130,6 +130,7 @@ export function getDeliveryStatusTextClass(status: DeliveryStatus): string {
 export function isHubTargetPhase(status: DeliveryStatus): boolean {
   return (
     status === DeliveryStatus.PENDING ||
+    status === DeliveryStatus.ASSIGNED ||
     status === DeliveryStatus.RTO_IN_TRANSIT
   );
 }
