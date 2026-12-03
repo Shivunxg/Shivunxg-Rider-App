@@ -525,14 +525,16 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onSelectOrder(order.id)}
-                      className="shrink-0 min-h-[34px] inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-light-primary text-light-on-primary shadow-xs hover:opacity-95 text-xs font-semibold transition-opacity duration-[120ms] ease-out cursor-pointer"
-                    >
-                      <span>{isActive ? 'Resume' : 'Start'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    {![DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED, DeliveryStatus.RTO_COMPLETE].includes(order.status) && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectOrder(order.id)}
+                        className="shrink-0 min-h-[34px] inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-light-primary text-light-on-primary shadow-xs hover:opacity-95 text-xs font-semibold transition-opacity duration-[120ms] ease-out cursor-pointer"
+                      >
+                        <span>{isActive ? 'Resume' : 'Start'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </footer>
                 </article>
               );

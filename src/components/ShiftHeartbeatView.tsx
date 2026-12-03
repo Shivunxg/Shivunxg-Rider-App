@@ -9,7 +9,8 @@ interface Props {
 }
 
 export function ShiftHeartbeatView({ rider, orders, onShiftAction, onOpenReconciliation }: Props) {
-  const delivered = orders.filter((o) => o.status === 'DELIVERED').length;
+  const today = new Date().toISOString().slice(0, 10);
+  const delivered = orders.filter((o) => o.status === 'DELIVERED' && (o.deliveredAt?.startsWith(today) ?? false)).length;
   const checkIn = rider.currentCheckIn;
 
   return (
