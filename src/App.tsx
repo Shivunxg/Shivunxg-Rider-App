@@ -449,6 +449,9 @@ export default function App() {
 
     if (trackParam) return;
 
+    // Skip route fetch if rider has no GPS fix yet
+    if (telemetry.lat == null || telemetry.lng == null) return;
+
     const phaseKey = `${activeOrder.id}:${
       isHubTargetPhase(activeOrder.status) ? 'hub' : 'customer'
     }:${isTerminalDeliveryStatus(activeOrder.status) ? 'done' : 'live'}`;
