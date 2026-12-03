@@ -178,7 +178,8 @@ export interface Banner {
 // ─── Delivery Module ──────────────────────────────────────────────────────────
 
 export enum DeliveryStatus {
-  PENDING        = 'PENDING',         // assigned, not started
+  PENDING        = 'PENDING',         // order created, awaiting rider assignment
+  ASSIGNED       = 'ASSIGNED',        // rider assigned by dispatcher
   PICKED_UP      = 'PICKED_UP',       // pre-pickup photo taken
   IN_TRANSIT     = 'IN_TRANSIT',      // rider navigating to customer
   DELIVERED      = 'DELIVERED',       // successfully delivered + photo

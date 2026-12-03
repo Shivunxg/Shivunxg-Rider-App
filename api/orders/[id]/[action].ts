@@ -33,7 +33,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const now = new Date().toISOString();
     const patch: Record<string, unknown> = { status };
-    if (status === 'PICKED_UP') patch.picked_up_at = now;
+    if (status === 'PICKED_UP') {
+      patch.picked_up_at = now;
+      if (req.body?.prePickupPhotoUrl) patch.pre_pickup_photo_url = req.body.prePickupPhotoUrl;
+    }
     if (status === 'DELIVERED') {
       patch.delivered_at = now;
       if (codCollected != null) patch.payment_collected = codCollected;
@@ -117,7 +120,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // POST /api/orders/:id/verify-otp
   if (action === 'verify-otp') {
     if (req.method !== 'POST') return res.status(405).end();
-    const { otp } = req.body ?? {};
+    const { otp, codCollected, paymentMethod } = req.body ?? {};
     if (!otp) return res.status(400).json({ error: 'OTP is required.' });
     const sessionKey = `order:${orderId}`;
     const { data: session } = await sb.from('otp_sessions').select('*').eq('mobile', sessionKey).single();
@@ -137,7 +140,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     await sb.from('otp_sessions').delete().eq('mobile', sessionKey);
     const now = new Date().toISOString();
-    const { data: order } = await sb.from('delivery_orders').update({ status: 'DELIVERED', delivered_at: now, payment_collected_at: now }).eq('id', orderId).eq('rider_id', riderId).select('*').single();
+    const deliverPatch: Record<string, unknown> = { status: 'DELIVERED', delivered_at: now };
+    if (codCollected) {
+      deliverPatch.payment_collected = true;
+      deliverPatch.payment_collected_at = now;
+      if (paymentMethod) deliverPatch.payment_method = paymentMethod;
+    }
+    const { data: order } = await sb.from('delivery_orders').update(deliverPatch).eq('id', orderId).eq('rider_id', riderId).select('*').single();
     return res.status(200).json({ success: true, order });
   }
 

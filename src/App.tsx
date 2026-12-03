@@ -50,6 +50,61 @@ type NavTab =
 
 const RIDER_TOKEN_KEY = 'riderflow_rider_token';
 
+function fromDbOrder(row: Record<string, unknown>): DeliveryOrder {
+  return {
+    id:                    row.id as string,
+    waresyncOrderId:       row.waresync_order_id as string | undefined,
+    riderId:               row.rider_id as string,
+    customerName:          row.customer_name as string,
+    customerPhone:         row.customer_phone as string,
+    deliveryAddress:       row.delivery_address as string,
+    city:                  row.city as string,
+    pincode:               row.pincode as string,
+    lat:                   row.lat as number | undefined,
+    lng:                   row.lng as number | undefined,
+    hubLat:                row.hub_lat as number | undefined,
+    hubLng:                row.hub_lng as number | undefined,
+    items:                 (row.items as DeliveryOrder['items']) ?? [],
+    scheduledDate:         row.scheduled_date as string,
+    clientName:            row.client_name as string | undefined,
+    hubName:               (row.hub_name as string) ?? '',
+    hubAddress:            (row.hub_address as string) ?? '',
+    status:                row.status as DeliveryOrder['status'],
+    specialInstructions:   row.special_instructions as string | undefined,
+    deliveryOtp:           row.delivery_otp as string | undefined,
+    isCOD:                 (row.is_cod as boolean) ?? false,
+    codAmount:             row.cod_amount as number | undefined,
+    paymentCollected:      row.payment_collected as boolean | undefined,
+    paymentMethod:         row.payment_method as DeliveryOrder['paymentMethod'],
+    paymentCollectedAt:    row.payment_collected_at as string | undefined,
+    codReconciled:         row.cod_reconciled as boolean | undefined,
+    codReconciledAt:       row.cod_reconciled_at as string | undefined,
+    codReconciledBy:       row.cod_reconciled_by as string | undefined,
+    prePickupPhotoUrl:     row.pre_pickup_photo_url as string | undefined,
+    deliveryPhotoUrl:      row.delivery_photo_url as string | undefined,
+    attemptPhotoUrl:       row.attempt_photo_url as string | undefined,
+    paymentPhotoUrl:       row.payment_photo_url as string | undefined,
+    paymentCorrectedBy:    row.payment_corrected_by as string | undefined,
+    paymentCorrectedAt:    row.payment_corrected_at as string | undefined,
+    paymentPreviousMethod: row.payment_previous_method as string | undefined,
+    paymentAiVerdict:      row.payment_ai_verdict as DeliveryOrder['paymentAiVerdict'],
+    paymentAiReason:       row.payment_ai_reason as string | undefined,
+    paymentAiVerifiedAt:   row.payment_ai_verified_at as string | undefined,
+    failureReason:         row.failure_reason as DeliveryOrder['failureReason'],
+    failureNotes:          row.failure_notes as string | undefined,
+    attemptCount:          (row.attempt_count as number) ?? 0,
+    pickedUpAt:            row.picked_up_at as string | undefined,
+    deliveredAt:           row.delivered_at as string | undefined,
+    undeliveredAt:         row.undelivered_at as string | undefined,
+    rtoInitiatedAt:        row.rto_initiated_at as string | undefined,
+    rtoCompletedAt:        row.rto_completed_at as string | undefined,
+    pickupIssueType:       row.pickup_issue_type as string | undefined,
+    pickupIssuePhotoUrl:   row.pickup_issue_photo_url as string | undefined,
+    pickupIssueReportedAt: row.pickup_issue_reported_at as string | undefined,
+    createdAt:             row.created_at as string,
+  };
+}
+
 export default function App() {
   const trackParam = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -142,60 +197,6 @@ export default function App() {
       import.meta.env.VITE_SUPABASE_URL as string,
       import.meta.env.VITE_SUPABASE_ANON_KEY as string,
     );
-
-    // Convert snake_case DB row → camelCase DeliveryOrder
-    const fromDbOrder = (row: Record<string, unknown>): DeliveryOrder => ({
-      id:                    row.id as string,
-      waresyncOrderId:       row.waresync_order_id as string | undefined,
-      riderId:               row.rider_id as string,
-      customerName:          row.customer_name as string,
-      customerPhone:         row.customer_phone as string,
-      deliveryAddress:       row.delivery_address as string,
-      city:                  row.city as string,
-      pincode:               row.pincode as string,
-      lat:                   row.lat as number | undefined,
-      lng:                   row.lng as number | undefined,
-      hubLat:                row.hub_lat as number | undefined,
-      hubLng:                row.hub_lng as number | undefined,
-      items:                 (row.items as DeliveryOrder['items']) ?? [],
-      scheduledDate:         row.scheduled_date as string,
-      clientName:            row.client_name as string | undefined,
-      hubName:               (row.hub_name as string) ?? '',
-      hubAddress:            (row.hub_address as string) ?? '',
-      status:                row.status as DeliveryOrder['status'],
-      specialInstructions:   row.special_instructions as string | undefined,
-      deliveryOtp:           row.delivery_otp as string | undefined,
-      isCOD:                 (row.is_cod as boolean) ?? false,
-      codAmount:             row.cod_amount as number | undefined,
-      paymentCollected:      row.payment_collected as boolean | undefined,
-      paymentMethod:         row.payment_method as DeliveryOrder['paymentMethod'],
-      paymentCollectedAt:    row.payment_collected_at as string | undefined,
-      codReconciled:         row.cod_reconciled as boolean | undefined,
-      codReconciledAt:       row.cod_reconciled_at as string | undefined,
-      codReconciledBy:       row.cod_reconciled_by as string | undefined,
-      prePickupPhotoUrl:     row.pre_pickup_photo_url as string | undefined,
-      deliveryPhotoUrl:      row.delivery_photo_url as string | undefined,
-      attemptPhotoUrl:       row.attempt_photo_url as string | undefined,
-      paymentPhotoUrl:       row.payment_photo_url as string | undefined,
-      paymentCorrectedBy:    row.payment_corrected_by as string | undefined,
-      paymentCorrectedAt:    row.payment_corrected_at as string | undefined,
-      paymentPreviousMethod: row.payment_previous_method as string | undefined,
-      paymentAiVerdict:      row.payment_ai_verdict as DeliveryOrder['paymentAiVerdict'],
-      paymentAiReason:       row.payment_ai_reason as string | undefined,
-      paymentAiVerifiedAt:   row.payment_ai_verified_at as string | undefined,
-      failureReason:         row.failure_reason as DeliveryOrder['failureReason'],
-      failureNotes:          row.failure_notes as string | undefined,
-      attemptCount:          (row.attempt_count as number) ?? 0,
-      pickedUpAt:            row.picked_up_at as string | undefined,
-      deliveredAt:           row.delivered_at as string | undefined,
-      undeliveredAt:         row.undelivered_at as string | undefined,
-      rtoInitiatedAt:        row.rto_initiated_at as string | undefined,
-      rtoCompletedAt:        row.rto_completed_at as string | undefined,
-      pickupIssueType:       row.pickup_issue_type as string | undefined,
-      pickupIssuePhotoUrl:   row.pickup_issue_photo_url as string | undefined,
-      pickupIssueReportedAt: row.pickup_issue_reported_at as string | undefined,
-      createdAt:             row.created_at as string,
-    });
 
     // Convert Supabase snake_case row to camelCase Rider
     const toRider = (row: Record<string, unknown>): Rider => {
@@ -686,52 +687,45 @@ export default function App() {
 
   const handleTransitionOrder = async (
     orderId: string,
-    payload: {
-      status: DeliveryStatus;
-      deliveryOtp?: string;
-      paymentMethod?: 'cash' | 'qr_scan';
-      paymentPhotoUrl?: string;
-      prePickupPhotoUrl?: string;
-      deliveryPhotoUrl?: string;
-      attemptPhotoUrl?: string;
-      pickupIssueType?: string;
-      failureReason?: FailureReason;
-      failureNotes?: string;
-      rtoInscanCondition?: 'Good' | 'Damaged' | 'Partial';
-    }
-  ) => {
-    if (!riderToken) return;
+    status: string,
+    opts: Record<string, unknown> = {}
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!riderToken) return { ok: false, error: 'Not authenticated.' };
     setErrorBanner(null);
-    setSubmittingOrder(true);
+    const isOtpAction = status === 'send-otp' || status === 'verify-otp';
+    const url = isOtpAction
+      ? `/api/orders/${encodeURIComponent(orderId)}/${status}`
+      : `/api/orders/${encodeURIComponent(orderId)}/status`;
+    if (!isOtpAction) setSubmittingOrder(true);
     try {
-      const res = await fetch(
-        `/api/orders/${encodeURIComponent(orderId)}/status`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${riderToken}`,
-          },
-          body: JSON.stringify(payload),
-        }
-      );
+      const res = await fetch(url, {
+        method: isOtpAction ? 'POST' : 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${riderToken}`,
+        },
+        body: JSON.stringify(isOtpAction ? opts : { status, ...opts }),
+      });
       const data = await res.json();
       if (!res.ok) {
-        setErrorBanner(data.error || 'Could not update delivery order.');
-        return;
+        const msg = data.error || 'Could not update delivery order.';
+        if (!isOtpAction) setErrorBanner(msg);
+        return { ok: false, error: msg };
       }
       if (data.order) {
-        setOrders((prev) =>
-          prev.map((o) => (o.id === data.order.id ? data.order : o))
-        );
+        const mapped = fromDbOrder(data.order as Record<string, unknown>);
+        setOrders((prev) => prev.map((o) => (o.id === mapped.id ? mapped : o)));
       }
       if (data.activeOrderId !== undefined) {
         setActiveOrderId(data.activeOrderId);
       }
+      return { ok: true };
     } catch {
-      setErrorBanner('Network error while updating order status.');
+      const msg = 'Network error while updating order status.';
+      if (!isOtpAction) setErrorBanner(msg);
+      return { ok: false, error: msg };
     } finally {
-      setSubmittingOrder(false);
+      if (!isOtpAction) setSubmittingOrder(false);
     }
   };
 
@@ -1115,7 +1109,7 @@ export default function App() {
                   totalActiveOrders={activeOrdersList.length}
                   riderLat={telemetry.lat}
                   riderLng={telemetry.lng}
-                  client={activeClient}
+                  client={activeClient ?? null}
                   route={route}
                   connectedTrackers={connectedTrackers}
                   submitting={submittingOrder}
