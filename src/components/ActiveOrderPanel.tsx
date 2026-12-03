@@ -208,8 +208,8 @@ export function ActiveOrderPanel({
       </div>
 
       <div className="flex flex-col gap-2 mt-auto">
-        {/* ── ASSIGNED: optional pickup photo + mark picked up ── */}
-        {order.status === 'ASSIGNED' && (
+        {/* ── ASSIGNED / PENDING: optional pickup photo + mark picked up ── */}
+        {(order.status === 'ASSIGNED' || order.status === 'PENDING') && (
           <>
             <input
               ref={photoInputRef}
