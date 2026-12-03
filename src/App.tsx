@@ -15,6 +15,7 @@ import {
   type Client,
   type DeliveryOrder,
   type FailureReason,
+  type PortalSettings,
   type Rider,
   type RiderLocationTelemetry,
   type RouteData,
@@ -123,6 +124,14 @@ export default function App() {
   );
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [portalSettings, setPortalSettings] = useState<PortalSettings>({
+    id: 'default',
+    requireOtpGlobal: false,
+    requirePickupPhoto: false,
+    requireDeliveryPhoto: false,
+    requirePaymentScreenshot: false,
+    updatedAt: new Date().toISOString(),
+  });
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [route, setRoute] = useState<RouteData | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
@@ -228,6 +237,25 @@ export default function App() {
       };
     };
 
+    // Fetch portal settings once (best-effort, non-blocking)
+    void (async () => {
+      try {
+        const { data } = await supabase.from('portal_settings').select('*').eq('id', 'default').maybeSingle();
+        if (data) {
+          const r = data as Record<string, unknown>;
+          setPortalSettings({
+            id: 'default',
+            requireOtpGlobal:         (r.require_otp_global as boolean) ?? false,
+            requirePickupPhoto:       (r.require_pickup_photo as boolean) ?? false,
+            requireDeliveryPhoto:     (r.require_delivery_photo as boolean) ?? false,
+            requirePaymentScreenshot: (r.require_payment_screenshot as boolean) ?? false,
+            updatedAt:                (r.updated_at as string) ?? new Date().toISOString(),
+            updatedBy:                r.updated_by as string | undefined,
+          });
+        }
+      } catch {}
+    })();
+
     // Load initial state
     Promise.all([
       supabase.from('delivery_orders').select('*').eq('rider_id', targetRiderId).order('created_at', { ascending: false }),
@@ -278,6 +306,19 @@ export default function App() {
           setSosAlerts((prev) => {
             const exists = prev.some((x) => x.id === a.id);
             return exists ? prev.map((x) => (x.id === a.id ? a : x)) : [a, ...prev];
+          });
+        })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'portal_settings', filter: `id=eq.default` },
+        (payload) => {
+          const r = payload.new as Record<string, unknown>;
+          setPortalSettings({
+            id: 'default',
+            requireOtpGlobal:         (r.require_otp_global as boolean) ?? false,
+            requirePickupPhoto:       (r.require_pickup_photo as boolean) ?? false,
+            requireDeliveryPhoto:     (r.require_delivery_photo as boolean) ?? false,
+            requirePaymentScreenshot: (r.require_payment_screenshot as boolean) ?? false,
+            updatedAt:                (r.updated_at as string) ?? new Date().toISOString(),
+            updatedBy:                r.updated_by as string | undefined,
           });
         })
       .subscribe((status) => {
@@ -1115,6 +1156,7 @@ export default function App() {
                   submitting={submittingOrder}
                   errorBanner={errorBanner}
                   hasNextPendingOrder={Boolean(nextPendingOrder)}
+                  portalSettings={portalSettings}
                   onTransitionStatus={handleTransitionOrder}
                   onSelectNextOrder={() => {
                     if (nextPendingOrder) {

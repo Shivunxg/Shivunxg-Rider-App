@@ -42,6 +42,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (codCollected != null) patch.payment_collected = codCollected;
       if (paymentMethod) patch.payment_method = paymentMethod;
       if (codCollected) patch.payment_collected_at = now;
+      if (req.body?.deliveryPhotoUrl) patch.delivery_photo_url = req.body.deliveryPhotoUrl;
     }
     if (status === 'UNDELIVERED') {
       patch.undelivered_at = now;
@@ -146,6 +147,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       deliverPatch.payment_collected_at = now;
       if (paymentMethod) deliverPatch.payment_method = paymentMethod;
     }
+    const { deliveryPhotoUrl: dPhoto } = req.body ?? {};
+    if (dPhoto) deliverPatch.delivery_photo_url = dPhoto;
     const { data: order } = await sb.from('delivery_orders').update(deliverPatch).eq('id', orderId).eq('rider_id', riderId).select('*').single();
     return res.status(200).json({ success: true, order });
   }

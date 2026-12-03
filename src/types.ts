@@ -164,6 +164,16 @@ export interface Notification {
   read: boolean;
 }
 
+export interface PortalSettings {
+  id: string;
+  requireOtpGlobal: boolean;
+  requirePickupPhoto: boolean;
+  requireDeliveryPhoto: boolean;
+  requirePaymentScreenshot: boolean;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
 export interface Banner {
   id: string;
   title: string;

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import type { Client, DeliveryOrder, RouteData, SosAlert } from '../types';
+import type { Client, DeliveryOrder, PortalSettings, RouteData, SosAlert } from '../types';
 
 type DeliveryStep = 'idle' | 'cod' | 'otp_send' | 'otp_verify';
 
@@ -11,6 +11,7 @@ interface Props {
   riderLat: number | null;
   riderLng: number | null;
   client: Client | null;
+  portalSettings: PortalSettings;
   route: RouteData | null;
   connectedTrackers: number;
   submitting: boolean;
@@ -42,6 +43,7 @@ function resizeImage(file: File, maxDim = 800): Promise<string> {
 export function ActiveOrderPanel({
   order,
   client,
+  portalSettings,
   submitting,
   errorBanner,
   onTransitionStatus,
@@ -56,10 +58,16 @@ export function ActiveOrderPanel({
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [pickupPhoto, setPickupPhoto] = useState<string | null>(null);
+  const [deliveryPhoto, setDeliveryPhoto] = useState<string | null>(null);
   const [photoLoading, setPhotoLoading] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const deliveryPhotoInputRef = useRef<HTMLInputElement>(null);
 
-  const needsOtp = Boolean(client?.requireCustomerOtp);
+  // Global overrides take precedence over per-client settings
+  const needsOtp = portalSettings.requireOtpGlobal || Boolean(client?.requireCustomerOtp);
+  const pickupPhotoRequired = portalSettings.requirePickupPhoto;
+  const deliveryPhotoRequired = portalSettings.requireDeliveryPhoto;
+  const paymentScreenshotRequired = portalSettings.requirePaymentScreenshot;
 
   // Reset local state whenever the active order changes
   useEffect(() => {
@@ -70,6 +78,7 @@ export function ActiveOrderPanel({
     setOtpVerifying(false);
     setOtpError(null);
     setPickupPhoto(null);
+    setDeliveryPhoto(null);
   }, [order?.id]);
 
   const startDelivery = () => {
@@ -78,7 +87,9 @@ export function ActiveOrderPanel({
     } else if (needsOtp) {
       setDeliveryStep('otp_send');
     } else {
-      onTransitionStatus(order!.id, 'DELIVERED');
+      const opts: Record<string, unknown> = {};
+      if (deliveryPhoto) opts.deliveryPhotoUrl = deliveryPhoto;
+      onTransitionStatus(order!.id, 'DELIVERED', opts);
     }
   };
 
@@ -87,10 +98,9 @@ export function ActiveOrderPanel({
     if (needsOtp) {
       setDeliveryStep('otp_send');
     } else {
-      onTransitionStatus(order!.id, 'DELIVERED', {
-        codCollected: true,
-        paymentMethod: codMethod,
-      });
+      const opts: Record<string, unknown> = { codCollected: true, paymentMethod: codMethod };
+      if (deliveryPhoto) opts.deliveryPhotoUrl = deliveryPhoto;
+      onTransitionStatus(order!.id, 'DELIVERED', opts);
     }
   };
 
@@ -115,6 +125,7 @@ export function ActiveOrderPanel({
       opts.codCollected = true;
       opts.paymentMethod = codMethod;
     }
+    if (deliveryPhoto) opts.deliveryPhotoUrl = deliveryPhoto;
     const result = await onTransitionStatus(order!.id, 'verify-otp', opts);
     setOtpVerifying(false);
     if (!result.ok) {
@@ -126,8 +137,15 @@ export function ActiveOrderPanel({
     const file = e.target.files?.[0];
     if (!file) return;
     setPhotoLoading(true);
-    const dataUrl = await resizeImage(file);
-    setPickupPhoto(dataUrl);
+    setPickupPhoto(await resizeImage(file));
+    setPhotoLoading(false);
+  };
+
+  const handleDeliveryPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoLoading(true);
+    setDeliveryPhoto(await resizeImage(file));
     setPhotoLoading(false);
   };
 
@@ -213,10 +231,16 @@ export function ActiveOrderPanel({
               disabled={photoLoading}
               className="w-full py-2 rounded-xl border border-light-outline text-light-on-surface text-sm font-medium disabled:opacity-50"
             >
-              {photoLoading ? 'Processing…' : pickupPhoto ? '📷 Retake Photo' : '📷 Take Pickup Photo (optional)'}
+              {photoLoading
+                ? 'Processing…'
+                : pickupPhoto
+                ? '📷 Retake Photo'
+                : pickupPhotoRequired
+                ? '📷 Take Pickup Photo (required)'
+                : '📷 Take Pickup Photo (optional)'}
             </button>
             <button
-              disabled={submitting || photoLoading}
+              disabled={submitting || photoLoading || (pickupPhotoRequired && !pickupPhoto)}
               onClick={handleMarkPickedUp}
               className="w-full py-3 rounded-xl bg-light-primary text-white font-semibold disabled:opacity-50"
             >
@@ -225,11 +249,39 @@ export function ActiveOrderPanel({
           </>
         )}
 
-        {/* ── PICKED_UP: idle — main delivery buttons ── */}
+        {/* ── PICKED_UP: idle — optional delivery photo + main buttons ── */}
         {order.status === 'PICKED_UP' && deliveryStep === 'idle' && (
           <>
+            <input
+              ref={deliveryPhotoInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={handleDeliveryPhotoChange}
+            />
+            {deliveryPhoto && (
+              <img
+                src={deliveryPhoto}
+                alt="Delivery photo"
+                className="w-full h-36 object-cover rounded-xl border border-light-outline-variant"
+              />
+            )}
             <button
-              disabled={submitting}
+              onClick={() => deliveryPhotoInputRef.current?.click()}
+              disabled={photoLoading}
+              className="w-full py-2 rounded-xl border border-light-outline text-light-on-surface text-sm font-medium disabled:opacity-50"
+            >
+              {photoLoading
+                ? 'Processing…'
+                : deliveryPhoto
+                ? '📷 Retake Delivery Photo'
+                : deliveryPhotoRequired
+                ? '📷 Take Delivery Photo (required)'
+                : '📷 Take Delivery Photo (optional)'}
+            </button>
+            <button
+              disabled={submitting || photoLoading || (deliveryPhotoRequired && !deliveryPhoto)}
               onClick={startDelivery}
               className="w-full py-3 rounded-xl bg-success text-white font-semibold disabled:opacity-50"
             >
