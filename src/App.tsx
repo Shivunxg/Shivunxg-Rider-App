@@ -81,6 +81,7 @@ function fromDbOrder(row: Record<string, unknown>): DeliveryOrder {
     codReconciled:         row.cod_reconciled as boolean | undefined,
     codReconciledAt:       row.cod_reconciled_at as string | undefined,
     codReconciledBy:       row.cod_reconciled_by as string | undefined,
+    payoutInr:             row.payout_inr as number | undefined,
     prePickupPhotoUrl:     row.pre_pickup_photo_url as string | undefined,
     deliveryPhotoUrl:      row.delivery_photo_url as string | undefined,
     attemptPhotoUrl:       row.attempt_photo_url as string | undefined,
