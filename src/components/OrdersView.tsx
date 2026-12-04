@@ -525,7 +525,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       </span>
                     </div>
 
-                    {![DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED, DeliveryStatus.RTO_COMPLETE].includes(order.status) && (
+                    {![DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED, DeliveryStatus.UNDELIVERED, DeliveryStatus.RTO_IN_TRANSIT, DeliveryStatus.RTO_COMPLETE].includes(order.status) && (
                       <button
                         type="button"
                         onClick={() => onSelectOrder(order.id)}
