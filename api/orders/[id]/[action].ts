@@ -4,11 +4,12 @@ import { supabaseAdmin, verifyRiderToken } from '../../_supabase.js';
 import { notifyWaresync } from '../../_waresync.js';
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
-  PENDING:       ['ASSIGNED', 'PICKED_UP', 'CANCELLED'],
-  ASSIGNED:      ['PICKED_UP', 'CANCELLED'],
-  PICKED_UP:     ['DELIVERED', 'UNDELIVERED', 'RTO_INITIATED'],
-  UNDELIVERED:   ['RTO_INITIATED'],
-  RTO_INITIATED: ['RTO_COMPLETED'],
+  PENDING:        ['ASSIGNED', 'PICKED_UP', 'CANCELLED'],
+  ASSIGNED:       ['PICKED_UP', 'CANCELLED'],
+  PICKED_UP:      ['DELIVERED', 'UNDELIVERED', 'RTO_IN_TRANSIT'],
+  IN_TRANSIT:     ['DELIVERED', 'UNDELIVERED', 'RTO_IN_TRANSIT'],
+  UNDELIVERED:    ['RTO_IN_TRANSIT'],
+  RTO_IN_TRANSIT: ['RTO_COMPLETE'],
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -50,8 +51,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (failureNotes) patch.failure_notes = failureNotes;
       patch.attempt_count = ((order.attempt_count as number) ?? 0) + 1;
     }
-    if (status === 'RTO_INITIATED') patch.rto_initiated_at = now;
-    if (status === 'RTO_COMPLETED') patch.rto_completed_at = now;
+    if (status === 'RTO_IN_TRANSIT') patch.rto_initiated_at = now;
+    if (status === 'RTO_COMPLETE')   patch.rto_completed_at = now;
     const { data: updated, error } = await sb.from('delivery_orders').update(patch).eq('id', orderId).select('*').single();
     if (error) return res.status(500).json({ error: 'Failed to update order.' });
     if (lat != null && lng != null) {
@@ -60,11 +61,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Notify Waresync of status change (best-effort, non-blocking)
     if (updated?.wms_order_id) {
       const wmsStatus: Record<string, string> = {
-        DELIVERED: 'delivered',
-        UNDELIVERED: 'failed',
-        RTO_INITIATED: 'rto',
-        PICKED_UP: 'picked_up',
-        ASSIGNED: 'in_transit',
+        DELIVERED:      'delivered',
+        UNDELIVERED:    'failed',
+        RTO_IN_TRANSIT: 'rto',
+        PICKED_UP:      'picked_up',
+        IN_TRANSIT:     'in_transit',
       };
       const mappedStatus = wmsStatus[status];
       if (mappedStatus) {
