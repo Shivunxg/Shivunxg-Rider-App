@@ -2,7 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { Client, DeliveryOrder, PortalSettings, RouteData, SosAlert } from '../types';
 
-type DeliveryStep = 'idle' | 'cod' | 'otp_send' | 'otp_verify';
+type DeliveryStep = 'idle' | 'cod' | 'otp_send' | 'otp_verify' | 'undelivered_reason';
+
+const FAILURE_REASONS = [
+  'Customer not available',
+  'Customer refused delivery',
+  'Wrong address',
+  'Phone unreachable',
+  'Access denied / gated community',
+  'Damaged package',
+  'Other',
+] as const;
 
 interface Props {
   order: DeliveryOrder | null;
@@ -59,9 +69,13 @@ export function ActiveOrderPanel({
   const [otpError, setOtpError] = useState<string | null>(null);
   const [pickupPhoto, setPickupPhoto] = useState<string | null>(null);
   const [deliveryPhoto, setDeliveryPhoto] = useState<string | null>(null);
+  const [paymentScreenshot, setPaymentScreenshot] = useState<string | null>(null);
   const [photoLoading, setPhotoLoading] = useState(false);
+  const [selectedReason, setSelectedReason] = useState<string | null>(null);
+  const [failureNotes, setFailureNotes] = useState('');
   const photoInputRef = useRef<HTMLInputElement>(null);
   const deliveryPhotoInputRef = useRef<HTMLInputElement>(null);
+  const paymentScreenshotRef = useRef<HTMLInputElement>(null);
 
   // Global overrides take precedence over per-client settings
   const needsOtp = portalSettings.requireOtpGlobal || Boolean(client?.requireCustomerOtp);
@@ -79,6 +93,9 @@ export function ActiveOrderPanel({
     setOtpError(null);
     setPickupPhoto(null);
     setDeliveryPhoto(null);
+    setPaymentScreenshot(null);
+    setSelectedReason(null);
+    setFailureNotes('');
   }, [order?.id]);
 
   const startDelivery = () => {
@@ -100,8 +117,24 @@ export function ActiveOrderPanel({
     } else {
       const opts: Record<string, unknown> = { codCollected: true, paymentMethod: codMethod };
       if (deliveryPhoto) opts.deliveryPhotoUrl = deliveryPhoto;
+      if (paymentScreenshot) opts.paymentScreenshotUrl = paymentScreenshot;
       onTransitionStatus(order!.id, 'DELIVERED', opts);
     }
+  };
+
+  const handleConfirmUndelivered = () => {
+    if (!selectedReason) return;
+    const opts: Record<string, unknown> = { failureReason: selectedReason };
+    if (failureNotes.trim()) opts.failureNotes = failureNotes.trim();
+    onTransitionStatus(order!.id, 'UNDELIVERED', opts);
+  };
+
+  const handlePaymentScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoLoading(true);
+    setPaymentScreenshot(await resizeImage(file));
+    setPhotoLoading(false);
   };
 
   const handleSendOtp = async () => {
@@ -126,6 +159,7 @@ export function ActiveOrderPanel({
       opts.paymentMethod = codMethod;
     }
     if (deliveryPhoto) opts.deliveryPhotoUrl = deliveryPhoto;
+    if (paymentScreenshot) opts.paymentScreenshotUrl = paymentScreenshot;
     const result = await onTransitionStatus(order!.id, 'verify-otp', opts);
     setOtpVerifying(false);
     if (!result.ok) {
@@ -249,8 +283,8 @@ export function ActiveOrderPanel({
           </>
         )}
 
-        {/* ── PICKED_UP: idle — optional delivery photo + main buttons ── */}
-        {order.status === 'PICKED_UP' && deliveryStep === 'idle' && (
+        {/* ── PICKED_UP / IN_TRANSIT: idle — optional delivery photo + main buttons ── */}
+        {(order.status === 'PICKED_UP' || order.status === 'IN_TRANSIT') && deliveryStep === 'idle' && (
           <>
             <input
               ref={deliveryPhotoInputRef}
@@ -289,7 +323,7 @@ export function ActiveOrderPanel({
             </button>
             <button
               disabled={submitting}
-              onClick={() => onTransitionStatus(order.id, 'UNDELIVERED')}
+              onClick={() => setDeliveryStep('undelivered_reason')}
               className="w-full py-3 rounded-xl bg-white border border-danger text-danger font-semibold disabled:opacity-50"
             >
               Undelivered
@@ -298,7 +332,7 @@ export function ActiveOrderPanel({
         )}
 
         {/* ── COD collection step ── */}
-        {order.status === 'PICKED_UP' && deliveryStep === 'cod' && (
+        {(order.status === 'PICKED_UP' || order.status === 'IN_TRANSIT') && deliveryStep === 'cod' && (
           <div className="rounded-2xl bg-white border border-light-outline-variant p-4 flex flex-col gap-3">
             <p className="font-semibold text-light-on-surface text-center">Collect Payment</p>
             <p className="text-3xl font-bold text-tangerine text-center">₹{order.codAmount}</p>
@@ -338,8 +372,35 @@ export function ActiveOrderPanel({
               <p className="text-xs text-danger text-center">UPI not configured for this client.</p>
             )}
 
+            {codMethod === 'qr_scan' && (
+              <>
+                <input
+                  ref={paymentScreenshotRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handlePaymentScreenshotChange}
+                />
+                {paymentScreenshot && (
+                  <img src={paymentScreenshot} alt="Payment screenshot"
+                    className="w-full h-28 object-cover rounded-xl border border-light-outline-variant" />
+                )}
+                <button
+                  onClick={() => paymentScreenshotRef.current?.click()}
+                  disabled={photoLoading}
+                  className="w-full py-2 rounded-xl border border-light-outline text-light-on-surface text-sm font-medium disabled:opacity-50"
+                >
+                  {paymentScreenshot
+                    ? '📷 Retake Screenshot'
+                    : paymentScreenshotRequired
+                    ? '📷 Upload Payment Screenshot (required)'
+                    : '📷 Upload Payment Screenshot (optional)'}
+                </button>
+              </>
+            )}
+
             <button
-              disabled={!codMethod || submitting}
+              disabled={!codMethod || submitting || (codMethod === 'qr_scan' && paymentScreenshotRequired && !paymentScreenshot)}
               onClick={handleCodConfirmed}
               className="w-full py-3 rounded-xl bg-success text-white font-semibold disabled:opacity-50"
             >
@@ -361,7 +422,7 @@ export function ActiveOrderPanel({
         )}
 
         {/* ── OTP send step ── */}
-        {order.status === 'PICKED_UP' && deliveryStep === 'otp_send' && (
+        {(order.status === 'PICKED_UP' || order.status === 'IN_TRANSIT') && deliveryStep === 'otp_send' && (
           <div className="rounded-2xl bg-white border border-light-outline-variant p-4 flex flex-col gap-3">
             <p className="font-semibold text-light-on-surface text-center">Delivery OTP</p>
             <p className="text-sm text-light-on-surface-variant text-center">
@@ -391,7 +452,7 @@ export function ActiveOrderPanel({
         )}
 
         {/* ── OTP verify step ── */}
-        {order.status === 'PICKED_UP' && deliveryStep === 'otp_verify' && (
+        {(order.status === 'PICKED_UP' || order.status === 'IN_TRANSIT') && deliveryStep === 'otp_verify' && (
           <div className="rounded-2xl bg-white border border-light-outline-variant p-4 flex flex-col gap-3">
             <p className="font-semibold text-light-on-surface text-center">Enter OTP</p>
             <p className="text-sm text-light-on-surface-variant text-center">
@@ -430,6 +491,90 @@ export function ActiveOrderPanel({
               className="w-full py-2 text-sm text-light-on-surface-variant"
             >
               Back
+            </button>
+          </div>
+        )}
+
+        {/* ── Undelivered: reason picker ── */}
+        {(order.status === 'PICKED_UP' || order.status === 'IN_TRANSIT') && deliveryStep === 'undelivered_reason' && (
+          <div className="rounded-2xl bg-white border border-light-outline-variant p-4 flex flex-col gap-3">
+            <p className="font-semibold text-light-on-surface text-center">Why was it undelivered?</p>
+            <div className="flex flex-col gap-1.5">
+              {FAILURE_REASONS.map((reason) => (
+                <button
+                  key={reason}
+                  type="button"
+                  onClick={() => setSelectedReason(reason)}
+                  className={`w-full py-2.5 px-3 rounded-xl text-sm font-medium text-left border transition-colors ${
+                    selectedReason === reason
+                      ? 'bg-danger-container border-danger text-on-danger-container'
+                      : 'bg-white border-light-outline text-light-on-surface hover:bg-light-surface-container'
+                  }`}
+                >
+                  {reason}
+                </button>
+              ))}
+            </div>
+            {selectedReason === 'Other' && (
+              <textarea
+                rows={2}
+                value={failureNotes}
+                onChange={(e) => setFailureNotes(e.target.value)}
+                placeholder="Describe the issue…"
+                className="w-full px-3 py-2 rounded-xl border border-light-outline text-sm text-light-on-surface resize-none"
+              />
+            )}
+            <button
+              disabled={!selectedReason || submitting || (selectedReason === 'Other' && !failureNotes.trim())}
+              onClick={handleConfirmUndelivered}
+              className="w-full py-3 rounded-xl bg-danger text-white font-semibold disabled:opacity-50"
+            >
+              {submitting ? 'Updating…' : 'Confirm Undelivered'}
+            </button>
+            <button
+              onClick={() => { setDeliveryStep('idle'); setSelectedReason(null); setFailureNotes(''); }}
+              className="w-full py-2 text-sm text-light-on-surface-variant"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {/* ── UNDELIVERED: return to hub ── */}
+        {order.status === 'UNDELIVERED' && (
+          <div className="rounded-2xl bg-white border border-light-outline-variant p-4 flex flex-col gap-3">
+            <p className="font-semibold text-light-on-surface text-center">Return to Hub</p>
+            {order.failureReason && (
+              <p className="text-sm text-light-on-surface-variant text-center">
+                Reason: {order.failureReason}
+              </p>
+            )}
+            <p className="text-xs text-light-on-surface-variant text-center">
+              Head back to the hub with this parcel to initiate the return.
+            </p>
+            <button
+              disabled={submitting}
+              onClick={() => onTransitionStatus(order.id, 'RTO_IN_TRANSIT')}
+              className="w-full py-3 rounded-xl bg-warning text-on-warning font-semibold disabled:opacity-50"
+            >
+              {submitting ? 'Updating…' : 'Start Return to Hub'}
+            </button>
+          </div>
+        )}
+
+        {/* ── RTO_IN_TRANSIT: confirm hub drop-off ── */}
+        {order.status === 'RTO_IN_TRANSIT' && (
+          <div className="rounded-2xl bg-white border border-light-outline-variant p-4 flex flex-col gap-3">
+            <p className="font-semibold text-light-on-surface text-center">Return in Progress</p>
+            <p className="text-xs text-light-on-surface-variant text-center">
+              Once you have handed the parcel back at the hub, tap below.
+            </p>
+            <button
+              disabled={submitting}
+              onClick={() => onTransitionStatus(order.id, 'RTO_COMPLETE')}
+              className="w-full py-3 rounded-xl bg-success text-white font-semibold disabled:opacity-50"
+            >
+              {submitting ? 'Updating…' : '✓ Parcel Returned at Hub'}
             </button>
           </div>
         )}
