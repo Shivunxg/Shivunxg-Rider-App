@@ -197,3 +197,38 @@ export function buildGoogleMapsPlaceUrl(params: {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+/**
+ * Opens the device's native maps app with turn-by-turn navigation.
+ * Android → Google Maps navigation intent (google.navigation:q=)
+ * iOS     → Apple Maps directions (maps://?daddr=)
+ * Web     → Google Maps in a new tab
+ */
+export function openExternalNavigation(params: {
+  toLat?: number;
+  toLng?: number;
+  destinationAddress?: string;
+  fromLat?: number;
+  fromLng?: number;
+}): void {
+  const { toLat, toLng, destinationAddress, fromLat, fromLng } = params;
+  const hasCoords = typeof toLat === 'number' && typeof toLng === 'number';
+  const dest = hasCoords ? `${toLat},${toLng}` : (destinationAddress ?? '');
+  if (!dest) return;
+
+  const ua = navigator.userAgent;
+  const isAndroid = /android/i.test(ua);
+  const isIOS = /iphone|ipad|ipod/i.test(ua);
+
+  if (isAndroid) {
+    window.open(`google.navigation:q=${dest}&mode=d`, '_system');
+  } else if (isIOS) {
+    const enc = hasCoords ? dest : encodeURIComponent(dest);
+    window.open(`maps://?daddr=${enc}&dirflg=d`, '_system');
+  } else {
+    window.open(
+      buildGoogleMapsDirectionsUrl({ toLat, toLng, destinationAddress, fromLat, fromLng }),
+      '_blank',
+    );
+  }
+}
+

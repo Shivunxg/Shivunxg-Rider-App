@@ -2,9 +2,9 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Clock,
-  ExternalLink,
   MapPin,
   Megaphone,
+  Navigation,
   Package,
   PackagePlus,
   Search,
@@ -17,11 +17,11 @@ import {
   type Rider,
 } from '../types';
 import {
-  buildGoogleMapsDirectionsUrl,
   formatCurrencyInr,
   formatDistance,
   getDeliveryStatusLabel,
   haversineDistanceM,
+  openExternalNavigation,
 } from '../utils/geo';
 
 interface OrdersViewProps {
@@ -450,13 +450,10 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 { lat: riderLat, lng: riderLng },
                 { lat: targetLat, lng: targetLng }
               );
-              const googleMapsUrl = buildGoogleMapsDirectionsUrl({
-                fromLat: riderLat,
-                fromLng: riderLng,
-                toLat: order.lat,
-                toLng: order.lng,
-                destinationAddress: order.deliveryAddress,
-              });
+              const isHubPhase =
+                order.status === DeliveryStatus.PENDING ||
+                order.status === DeliveryStatus.ASSIGNED ||
+                order.status === DeliveryStatus.RTO_IN_TRANSIT;
 
               return (
                 <article
@@ -493,15 +490,22 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       <span className="px-2 py-0.5 rounded-full bg-light-surface-container font-mono text-light-on-surface-variant tabular-nums">
                         {formatDistance(distM)}
                       </span>
-                      <a
-                        href={googleMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-light-primary hover:underline whitespace-nowrap shrink-0"
-                      >
-                        <span>Google Maps</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      {![DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED, DeliveryStatus.RTO_COMPLETE].includes(order.status) && (
+                        <button
+                          type="button"
+                          onClick={() => openExternalNavigation({
+                            fromLat: riderLat,
+                            fromLng: riderLng,
+                            toLat: isHubPhase ? order.hubLat : order.lat,
+                            toLng: isHubPhase ? order.hubLng : order.lng,
+                            destinationAddress: isHubPhase ? order.hubAddress : order.deliveryAddress,
+                          })}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-semibold text-[11px] hover:bg-emerald-600 active:scale-95 transition-all duration-[120ms] ease-out cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <Navigation className="w-3 h-3" />
+                          <span>Navigate</span>
+                        </button>
+                      )}
                     </div>
                   </header>
 

@@ -5,7 +5,6 @@ import {
   CornerUpLeft,
   CornerUpRight,
   Crosshair,
-  ExternalLink,
   Flag,
   MapPin,
   Moon,
@@ -23,13 +22,13 @@ import {
   type RouteStep,
 } from '../types';
 import {
-  buildGoogleMapsDirectionsUrl,
   distanceToPolylineM,
   formatDistance,
   formatDuration,
   haversineDistanceM,
   isHubTargetPhase,
   isTerminalDeliveryStatus,
+  openExternalNavigation,
 } from '../utils/geo';
 
 interface RiderMapProps {
@@ -563,28 +562,23 @@ export const RiderMap: React.FC<RiderMapProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {order && !isTerminalDeliveryStatus(order.status) && (
-            <a
-              href={buildGoogleMapsDirectionsUrl({
+          {order && !isTerminalDeliveryStatus(order.status) && interactiveMode === 'rider' && (
+            <button
+              type="button"
+              onClick={() => openExternalNavigation({
                 fromLat: telemetry.lat,
                 fromLng: telemetry.lng,
-                toLat: isHubTargetPhase(order.status)
-                  ? order.hubLat
-                  : order.lat,
-                toLng: isHubTargetPhase(order.status)
-                  ? order.hubLng
-                  : order.lng,
+                toLat: isHubTargetPhase(order.status) ? order.hubLat : order.lat,
+                toLng: isHubTargetPhase(order.status) ? order.hubLng : order.lng,
                 destinationAddress: isHubTargetPhase(order.status)
                   ? order.hubAddress
                   : order.deliveryAddress,
               })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold bg-light-primary text-white hover:opacity-95 flex items-center gap-1.5 transition-opacity duration-[120ms] ease-out"
+              className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95 flex items-center gap-2 transition-all duration-[120ms] ease-out shadow-md cursor-pointer"
             >
-              <span className="whitespace-nowrap">Google Maps</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+              <Navigation className="w-4 h-4" />
+              <span className="whitespace-nowrap">Navigate</span>
+            </button>
           )}
 
           <button
