@@ -101,7 +101,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
       setStep('otp');
       window.setTimeout(() => digitRefs.current[0]?.focus(), 60);
     } catch {
-      setError('Network error while contacting MSG91 authentication.');
+      setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -193,9 +193,9 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
           </span>
 
           <div className="hidden md:flex items-center gap-6 text-xs font-semibold text-on-amber-hero/80">
-            <span className="whitespace-nowrap">Whitefield &amp; Koramangala Ops</span>
+            <span className="whitespace-nowrap">Bangalore Operations</span>
             <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">Google Maps + OpenStreetMap</span>
+            <span className="whitespace-nowrap">Live GPS Navigation</span>
             <span aria-hidden="true">·</span>
             <span className="whitespace-nowrap">COD &amp; RTO Settlement</span>
           </div>
@@ -233,7 +233,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
                 Instant route sequencing and verified COD handovers.
               </h2>
               <p className="text-sm text-on-navy-surface/90 max-w-md leading-5">
-                Complete order receipt to doorstep proof in 4–5 steps with live OpenStreetMap telemetry and one-tap Google Maps navigation.
+                Complete order receipt to doorstep proof in 4–5 steps with live GPS tracking and one-tap navigation.
               </p>
             </div>
           </div>
@@ -305,11 +305,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
                         className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 active:scale-[0.99] disabled:opacity-60 text-sm font-semibold transition-all duration-[120ms] ease-out cursor-pointer"
                       >
                         <span>
-                          {loading
-                            ? 'Sending MSG91 OTP...'
-                            : msg91Configured
-                              ? 'Get OTP'
-                              : 'Get OTP (MSG91 Test)'}
+                          {loading ? 'Sending OTP…' : 'Get OTP'}
                         </span>
                       </button>
 
@@ -333,7 +329,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
 
                   <div className="pt-3 border-t border-light-outline-variant flex items-center gap-2 text-xs text-light-on-surface-variant">
                     <ShieldCheck className="w-4 h-4 text-success shrink-0" />
-                    <span>Whitefield Hub · Bangalore Ops</span>
+                    <span>Secure · Verified Login</span>
                   </div>
                 </>
               ) : (
@@ -356,7 +352,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
                     </h2>
                     <p className="text-sm text-light-on-surface-variant">
                       Enter the 6-digit code sent via{' '}
-                      {otpProvider === 'msg91' ? 'MSG91 SMS' : 'test preview'} to{' '}
+                      SMS to{' '}
                       <span className="font-mono font-semibold text-light-on-surface">
                         {maskedPhone}
                       </span>

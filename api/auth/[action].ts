@@ -91,14 +91,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       msgData = await msgRes.json() as { type?: string; message?: string };
     } catch {
       await sb.from('otp_sessions').delete().eq('mobile', mobile);
-      return res.status(500).json({ error: 'OTP service unreachable. Check MSG91 credentials in Vercel env vars.' });
+      return res.status(500).json({ error: 'Could not send OTP. Please try again or contact your hub manager.' });
     }
     if (msgData.type === 'success') {
       const masked = `+91 ${mobile.slice(0, 2)}****${mobile.slice(-2)}`;
       return res.status(200).json({ success: true, phone: mobile, maskedPhone: masked, riderName: rider.name, provider: 'msg91' });
     }
     await sb.from('otp_sessions').delete().eq('mobile', mobile);
-    return res.status(400).json({ error: msgData.message ?? 'Failed to send OTP.' });
+    return res.status(400).json({ error: 'Failed to send OTP. Please try again.' });
   }
 
   // POST /api/auth/verify-otp
