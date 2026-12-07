@@ -107,6 +107,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     () =>
       orders.filter(
         (o) =>
+          o.status === DeliveryStatus.ASSIGNED ||
           o.status === DeliveryStatus.PENDING ||
           o.status === DeliveryStatus.PICKED_UP ||
           o.status === DeliveryStatus.IN_TRANSIT
