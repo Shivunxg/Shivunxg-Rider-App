@@ -333,6 +333,24 @@ export default function App() {
     };
   }, [targetRiderId, trackParam]);
 
+  // Refetch orders when app comes back to foreground (catches missed WebSocket events)
+  useEffect(() => {
+    if (!targetRiderId || trackParam) return;
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      supabase
+        .from('delivery_orders')
+        .select('*')
+        .eq('rider_id', targetRiderId)
+        .order('created_at', { ascending: false })
+        .then(({ data }) => {
+          if (data) setOrders((data as Record<string, unknown>[]).map(fromDbOrder));
+        });
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [targetRiderId, trackParam]);
+
   // Silent 2-Minute Rider Background Presence Sync
   const sendBackgroundPing = useCallback(async () => {
     if (!rider || !riderToken || trackParam) return;
