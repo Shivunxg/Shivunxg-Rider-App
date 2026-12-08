@@ -20,7 +20,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
   onAuthenticated,
 }) => {
   const [msg91Configured, setMsg91Configured] = useState(false);
-  const [bypassEnabled, setBypassEnabled] = useState(true);
+  const [bypassEnabled, setBypassEnabled] = useState(false);
 
   const [phoneInput, setPhoneInput] = useState('');
   const [step, setStep] = useState<'launch' | 'otp'>('launch');
