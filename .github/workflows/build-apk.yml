@@ -35,9 +35,22 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload debug APK
+      - name: Upload debug APK (artifact)
         uses: actions/upload-artifact@v4
         with:
           name: sendit-rider-debug-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Publish latest release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: latest
+          name: "Sendit Rider App — Latest"
+          body: "Auto-built from commit ${{ github.sha }} on ${{ github.run_id }}"
+          artifacts: android/app/build/outputs/apk/debug/app-debug.apk
+          artifactName: app-debug.apk
+          allowUpdates: true
+          removeArtifacts: true
+          makeLatest: true
+          token: ${{ secrets.GITHUB_TOKEN }}
