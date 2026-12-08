@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -379,20 +380,29 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
 
                   <div className="grid grid-cols-6 gap-2">
                     {otpDigits.map((digit, idx) => (
-                      <input
+                      <motion.div
                         key={idx}
-                        ref={(el) => {
-                          digitRefs.current[idx] = el;
-                        }}
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={digit}
-                        onChange={(e) => handleDigitChange(idx, e.target.value)}
-                        onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                        aria-label={`OTP digit ${idx + 1}`}
-                        className="h-13 text-center font-mono text-xl font-bold border-2 border-light-outline-variant focus:border-light-primary rounded-xl bg-light-surface-container-low text-light-on-surface focus:outline-none tabular-nums"
-                      />
+                        animate={digit ? { scale: [1, 1.14, 1] } : { scale: 1 }}
+                        transition={{ type: 'spring', stiffness: 600, damping: 22, duration: 0.25 }}
+                      >
+                        <input
+                          ref={(el) => {
+                            digitRefs.current[idx] = el;
+                          }}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={digit}
+                          onChange={(e) => handleDigitChange(idx, e.target.value)}
+                          onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                          aria-label={`OTP digit ${idx + 1}`}
+                          className={`h-13 w-full text-center font-mono text-xl font-bold border-2 rounded-xl bg-light-surface-container-low text-light-on-surface focus:outline-none tabular-nums transition-colors duration-150 ${
+                            digit
+                              ? 'border-light-primary bg-light-primary/5'
+                              : 'border-light-outline-variant focus:border-light-primary'
+                          }`}
+                        />
+                      </motion.div>
                     ))}
                   </div>
 

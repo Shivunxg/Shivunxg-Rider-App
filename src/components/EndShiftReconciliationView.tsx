@@ -1,4 +1,22 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+
+function CountUp({ to, duration = 700 }: { to: number; duration?: number }) {
+  const [val, setVal] = useState(0);
+  const rafRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (to === 0) { setVal(0); return; }
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(Math.round(eased * to));
+      if (p < 1) { rafRef.current = requestAnimationFrame(tick); }
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
+  }, [to, duration]);
+  return <>{val}</>;
+}
 import type { DeliveryOrder, Rider } from '../types';
 
 interface Props {
@@ -67,19 +85,19 @@ export function EndShiftReconciliationView({ rider, orders, authToken, onBack, o
 
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-success/10 rounded-xl p-3 text-center">
-          <p className="text-2xl font-bold text-success">{delivered.length}</p>
+          <p className="text-2xl font-bold text-success"><CountUp to={delivered.length} /></p>
           <p className="text-xs text-success/80 mt-0.5">Delivered</p>
         </div>
         <div className="bg-danger/10 rounded-xl p-3 text-center">
-          <p className="text-2xl font-bold text-danger">{undelivered.length}</p>
+          <p className="text-2xl font-bold text-danger"><CountUp to={undelivered.length} /></p>
           <p className="text-xs text-danger/80 mt-0.5">Undelivered</p>
         </div>
         <div className="bg-tangerine/10 rounded-xl p-3 text-center">
-          <p className="text-2xl font-bold text-tangerine">₹{cashTotal}</p>
+          <p className="text-2xl font-bold text-tangerine">₹<CountUp to={cashTotal} duration={900} /></p>
           <p className="text-xs text-tangerine/80 mt-0.5">Cash to Submit</p>
         </div>
         <div className="bg-blue-50 rounded-xl p-3 text-center">
-          <p className="text-2xl font-bold text-blue-600">₹{upiTotal}</p>
+          <p className="text-2xl font-bold text-blue-600">₹<CountUp to={upiTotal} duration={900} /></p>
           <p className="text-xs text-blue-500 mt-0.5">UPI Collected</p>
         </div>
       </div>

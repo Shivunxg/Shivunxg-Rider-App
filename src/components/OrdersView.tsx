@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -352,7 +353,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           </section>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {visibleOrders.map((order) => {
+            {visibleOrders.map((order, index) => {
               const isActive = order.id === activeOrderId;
               const targetLat =
                 order.status === DeliveryStatus.PENDING ||
@@ -374,8 +375,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 order.status === DeliveryStatus.RTO_IN_TRANSIT;
 
               return (
-                <article
+                <motion.article
                   key={order.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.04, duration: 0.2, ease: 'easeOut' }}
                   className={`bg-light-surface-container-lowest rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 border shadow-2xs transition-colors duration-[120ms] ease-out ${
                     isActive
                       ? 'border-light-primary ring-1 ring-light-primary/25'
@@ -458,7 +462,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       </button>
                     )}
                   </footer>
-                </article>
+                </motion.article>
               );
             })}
           </div>
