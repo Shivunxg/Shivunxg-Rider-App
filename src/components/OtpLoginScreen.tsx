@@ -227,7 +227,7 @@ export const OtpLoginScreen: React.FC<OtpLoginScreenProps> = ({
             <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/65 to-transparent" />
             <div className="relative z-10 p-8 space-y-3">
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-hero text-on-amber-hero text-xs font-bold">
-                Bangalore Dispatch Network · Whitefield &amp; Koramangala
+                Sendit Dispatch Network
               </span>
               <h2 className="font-headline text-[34px] leading-[40px] tracking-[-0.5px] font-bold text-white max-w-lg text-balance">
                 Instant route sequencing and verified COD handovers.

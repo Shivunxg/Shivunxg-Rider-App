@@ -6,14 +6,10 @@ import {
   Megaphone,
   Navigation,
   Package,
-  PackagePlus,
-  Search,
-  X,
 } from 'lucide-react';
 import {
   DeliveryStatus,
   type DeliveryOrder,
-  type GeocodeResult,
   type Rider,
 } from '../types';
 import {
@@ -30,9 +26,7 @@ interface OrdersViewProps {
   activeOrderId: string | null;
   riderLat: number;
   riderLng: number;
-  authToken: string;
   onSelectOrder: (orderId: string) => void;
-  onOrderCreated: (order: DeliveryOrder) => void;
   onStartShift: () => Promise<void>;
   onOpenEndShift: () => void;
 }
@@ -76,32 +70,12 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   activeOrderId,
   riderLat,
   riderLng,
-  authToken,
   onSelectOrder,
-  onOrderCreated,
   onStartShift,
   onOpenEndShift,
 }) => {
   const [filter, setFilter] = useState<'active' | 'rto' | 'completed'>('active');
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [startingShift, setStartingShift] = useState(false);
-
-  const [customerName, setCustomerName] = useState('Aarav Mehta');
-  const [customerPhone, setCustomerPhone] = useState('+919845099887');
-  const [itemName, setItemName] = useState('Priority Electronics Parcel');
-  const [isCOD, setIsCOD] = useState(true);
-  const [codAmount, setCodAmount] = useState('1250');
-  const [payoutInr, setPayoutInr] = useState('150');
-  const [addressQuery, setAddressQuery] = useState('Koramangala, Bengaluru');
-  const [selectedDest, setSelectedDest] = useState({
-    label: 'Koramangala 4th Block',
-    address: '80 Feet Rd, 4th Block, Koramangala, Bengaluru',
-    lat: 12.9352,
-    lng: 77.6245,
-  });
-  const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
-  const [creating, setCreating] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
   const activeList = useMemo(
     () =>
@@ -149,7 +123,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   ).length;
   const earnedToday = completedList
     .filter((o) => o.status === DeliveryStatus.DELIVERED)
-    .reduce((sum, o) => sum + (o.payoutInr ?? 130), 0);
+    .reduce((sum, o) => sum + (o.payoutInr ?? 0), 0);
   const hoursToday =
     rider.performanceHistory[0]?.hoursWorked ?? (shiftActive ? 2.2 : 0);
 
@@ -159,56 +133,6 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     .join('')
     .slice(0, 2)
     .toUpperCase();
-
-  const searchAddress = async () => {
-    if (addressQuery.trim().length < 2) return;
-    try {
-      const res = await fetch(
-        `/api/geocode?q=${encodeURIComponent(addressQuery)}`
-      );
-      const data = await res.json();
-      setSearchResults(data.results || []);
-    } catch {
-      // Ignore transient search error
-    }
-  };
-
-  const handleCreateOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setCreating(true);
-    try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({
-          customerName,
-          customerPhone,
-          deliveryAddress: selectedDest.address,
-          lat: selectedDest.lat,
-          lng: selectedDest.lng,
-          items: [{ name: itemName, qty: 1, weight: '1.4 kg' }],
-          isCOD,
-          codAmount: isCOD ? Number(codAmount) || 500 : undefined,
-          payoutInr: Number(payoutInr) || 140,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFormError(data.error || 'Could not create delivery order.');
-        return;
-      }
-      onOrderCreated(data.order);
-      setShowCreateModal(false);
-    } catch {
-      setFormError('Network error creating delivery order.');
-    } finally {
-      setCreating(false);
-    }
-  };
 
   const handleStartShiftClick = async () => {
     setStartingShift(true);
@@ -237,7 +161,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             <div className="flex-1 min-w-0 bg-white rounded-full px-3.5 py-2 shadow-xs flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-success shrink-0" />
               <span className="text-xs font-semibold text-light-on-surface truncate">
-                {rider.clientName} · {rider.city}
+                {rider.hubName || rider.clientName} · {rider.city}
               </span>
             </div>
 
@@ -364,7 +288,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               <p className="text-xs sm:text-sm font-medium leading-snug">
                 {activeList.length > 0
                   ? `Shift paused · ${activeList.length} stop${activeList.length === 1 ? '' : 's'} queued. Tap Start Shift to go available.`
-                  : 'New route update: Koramangala & Whitefield drops ready.'}
+                  : 'All deliveries completed. Orders from your hub will appear here.'}
               </p>
             </div>
             <button
@@ -403,14 +327,6 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCreateModal(true)}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-light-primary hover:opacity-95 text-light-on-primary shadow-sm text-xs font-semibold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-all duration-[120ms] ease-out"
-          >
-            <PackagePlus className="w-4 h-4" />
-            <span>New Order</span>
-          </button>
         </div>
 
         {/* Empty State or Compact Order Cards */}
@@ -429,8 +345,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             </h2>
             <p className="text-xs text-light-on-surface-variant max-w-[260px] text-pretty">
               {!shiftActive
-                ? 'Tap Start Shift in the header to receive your assigned Whitefield & Koramangala manifest.'
-                : 'Tap New Order to add a dispatch or check Delivered logs.'}
+                ? 'Start your shift to receive assigned orders from your hub.'
+                : 'No orders in this list. Orders are assigned by the portal.'}
             </p>
           </section>
         ) : (
@@ -476,7 +392,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         </h3>
                       </div>
                       <span className="font-mono text-xs font-bold text-tangerine tabular-nums shrink-0">
-                        {formatCurrencyInr(order.payoutInr ?? 130)}
+                        {formatCurrencyInr(order.payoutInr ?? 0)}
                       </span>
                     </div>
 
@@ -548,168 +464,6 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         )}
       </div>
 
-      {/* Create DeliveryOrder Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-[18px] font-semibold text-light-on-surface">
-                Dispatch New Order
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="min-w-[40px] min-h-[40px] rounded-lg hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateOrder} className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-light-on-surface-variant">
-                    Customer Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-sm text-light-on-surface"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-light-on-surface-variant">
-                    Customer Phone
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-light-outline-variant bg-white font-mono text-sm text-light-on-surface"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-light-on-surface-variant">
-                  Item Description
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={itemName}
-                  onChange={(e) => setItemName(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-sm text-light-on-surface"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                <label className="flex items-center gap-2 min-h-[42px] px-3 rounded-lg border border-light-outline-variant text-xs font-semibold text-light-on-surface cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isCOD}
-                    onChange={(e) => setIsCOD(e.target.checked)}
-                    className="rounded border-light-outline-variant"
-                  />
-                  <span>Cash on Delivery</span>
-                </label>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-light-on-surface-variant">
-                    COD Amount (INR)
-                  </label>
-                  <input
-                    type="number"
-                    disabled={!isCOD}
-                    value={codAmount}
-                    onChange={(e) => setCodAmount(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-light-outline-variant bg-white font-mono text-sm text-light-on-surface disabled:opacity-40"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-light-on-surface-variant">
-                    Rider Payout (INR)
-                  </label>
-                  <input
-                    type="number"
-                    value={payoutInr}
-                    onChange={(e) => setPayoutInr(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-light-outline-variant bg-white font-mono text-sm text-light-on-surface"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-light-on-surface-variant">
-                  Delivery Address Search
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={addressQuery}
-                    onChange={(e) => setAddressQuery(e.target.value)}
-                    className="flex-1 min-h-[42px] px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-sm text-light-on-surface"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void searchAddress()}
-                    className="min-h-[42px] px-3.5 rounded-lg bg-light-surface-container hover:bg-light-surface-container-high text-xs font-semibold text-light-on-surface flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Search className="w-3.5 h-3.5" />
-                    Find
-                  </button>
-                </div>
-                {searchResults.length > 0 && (
-                  <div className="border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant max-h-32 overflow-y-auto">
-                    {searchResults.map((r, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => {
-                          setSelectedDest({
-                            label: r.shortLabel,
-                            address: r.displayName,
-                            lat: r.lat,
-                            lng: r.lng,
-                          });
-                          setAddressQuery(r.shortLabel);
-                          setSearchResults([]);
-                        }}
-                        className="w-full text-left px-3 py-2 text-xs hover:bg-light-surface-container-low text-light-on-surface flex items-center gap-2 cursor-pointer"
-                      >
-                        <MapPin className="w-3.5 h-3.5 text-success shrink-0" />
-                        <span className="truncate">{r.displayName}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <p className="text-[11px] text-light-outline font-mono">
-                  Selected: {selectedDest.label} ({selectedDest.lat.toFixed(4)},{' '}
-                  {selectedDest.lng.toFixed(4)})
-                </p>
-              </div>
-
-              {formError && (
-                <div className="p-3 rounded-lg bg-danger-container border border-danger/30 text-xs text-on-danger-container">
-                  {formError}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={creating}
-                className="w-full min-h-[46px] rounded-lg bg-light-primary hover:opacity-95 text-light-on-primary shadow-sm text-sm font-semibold transition-opacity duration-[120ms] ease-out cursor-pointer"
-              >
-                {creating ? 'Creating Order...' : 'Dispatch to Rider Queue'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

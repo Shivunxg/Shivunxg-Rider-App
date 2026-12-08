@@ -435,7 +435,7 @@ export default function App() {
   );
 
   const dispatcherName = riderClient?.contactPerson || 'Sendit Central Dispatch';
-  const dispatcherPhone = riderClient?.contactPhone || '+919845099111';
+  const dispatcherPhone = riderClient?.contactPhone || '';
 
   const activeSosAlert = useMemo(
     () =>
@@ -1117,15 +1117,6 @@ export default function App() {
             riderLng={telemetry.lng}
             authToken={riderToken}
             onSelectOrder={handleSelectOrder}
-            onOrderCreated={(newOrder) => {
-              setOrders((prev) =>
-                prev.some((o) => o.id === newOrder.id)
-                  ? prev
-                  : [newOrder, ...prev]
-              );
-              setActiveOrderId(newOrder.id);
-              setActiveTab('navigate');
-            }}
             onStartShift={() => handleShiftAction('check_in')}
             onOpenEndShift={() => setActiveTab('reconcile')}
           />

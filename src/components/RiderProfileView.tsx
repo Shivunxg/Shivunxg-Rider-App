@@ -35,7 +35,7 @@ export function RiderProfileView({
         <div>
           <p className="font-headline text-base font-bold text-light-on-surface">{rider.name}</p>
           <p className="text-sm text-light-on-surface-variant">{rider.phone}</p>
-          <p className="text-xs text-tangerine font-semibold mt-0.5">{rider.clientName} · {rider.city}</p>
+          <p className="text-xs text-tangerine font-semibold mt-0.5">{rider.hubName || rider.clientName} · {rider.city}</p>
         </div>
       </div>
 
