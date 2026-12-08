@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +51,6 @@ jobs:
           name: "Sendit Rider App — Latest"
           body: "Auto-built from commit ${{ github.sha }} on ${{ github.run_id }}"
           artifacts: android/app/build/outputs/apk/debug/app-debug.apk
-          artifactName: app-debug.apk
           allowUpdates: true
           removeArtifacts: true
           makeLatest: true
