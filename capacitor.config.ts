@@ -5,7 +5,8 @@ const config: CapacitorConfig = {
   appName: 'Sendit Rider',
   webDir: 'dist',
   server: {
-    androidScheme: 'https',
+    url: 'https://mobileapprider.vercel.app',
+    cleartext: false,
   },
   android: {
     buildOptions: {
