@@ -25,8 +25,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (lat != null && lng != null) {
       await sb.from('rider_locations').upsert({
         rider_id: riderId, lat: Number(lat), lng: Number(lng),
-        is_active: true, updated_at: new Date().toISOString(),
-      });
+        is_online: true, updated_at: new Date().toISOString(),
+      }, { onConflict: 'rider_id' });
     }
     return res.status(200).json({ ok: true });
   }
@@ -45,7 +45,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }).eq('id', riderId);
     } else if (shiftAction === 'check_out') {
       await sb.from('riders').update({ is_online: false, current_check_in: null, updated_at: now }).eq('id', riderId);
-      await sb.from('rider_locations').update({ is_active: false }).eq('rider_id', riderId);
+      await sb.from('rider_locations').update({ is_online: false }).eq('rider_id', riderId);
     } else {
       return res.status(400).json({ error: 'action must be check_in or check_out.' });
     }

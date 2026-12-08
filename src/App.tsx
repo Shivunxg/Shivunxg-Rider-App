@@ -748,6 +748,10 @@ export default function App() {
     if (res.ok) {
       const data = await res.json();
       if (data.rider) setRider(data.rider);
+      // Auto-start GPS when rider checks in so location is written to rider_locations immediately
+      if (action === 'check_in' && !gpsActive) {
+        handleToggleGps();
+      }
     }
   };
 
