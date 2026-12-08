@@ -118,11 +118,12 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         : completedList;
 
   const shiftActive = Boolean(rider.isOnline);
+  const todayStr = new Date().toISOString().slice(0, 10);
   const deliveredTodayCount = completedList.filter(
-    (o) => o.status === DeliveryStatus.DELIVERED
+    (o) => o.status === DeliveryStatus.DELIVERED && o.scheduledDate === todayStr
   ).length;
   const earnedToday = completedList
-    .filter((o) => o.status === DeliveryStatus.DELIVERED)
+    .filter((o) => o.status === DeliveryStatus.DELIVERED && o.scheduledDate === todayStr)
     .reduce((sum, o) => sum + (o.payoutInr ?? 0), 0);
   const hoursToday =
     rider.performanceHistory[0]?.hoursWorked ?? (shiftActive ? 2.2 : 0);
@@ -161,7 +162,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             <div className="flex-1 min-w-0 bg-white rounded-full px-3.5 py-2 shadow-xs flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-success shrink-0" />
               <span className="text-xs font-semibold text-light-on-surface truncate">
-                {rider.hubName || rider.clientName} · {rider.city}
+                {rider.hubName || rider.city}
               </span>
             </div>
 

@@ -156,5 +156,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ success: true, order });
   }
 
+  // POST /api/orders/:id/submit-cod  — rider submits collected cash to hub
+  if (action === 'submit-cod') {
+    if (req.method !== 'POST') return res.status(405).end();
+    const { data: order } = await sb.from('delivery_orders').select('id,is_cod,payment_collected,cod_reconciled,rider_id').eq('id', orderId).eq('rider_id', riderId).single();
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    if (!order.is_cod) return res.status(400).json({ error: 'Not a COD order.' });
+    if (!order.payment_collected) return res.status(400).json({ error: 'COD not yet collected from customer.' });
+    const now = new Date().toISOString();
+    const { error } = await sb.from('delivery_orders').update({
+      cod_reconciled: true,
+      cod_reconciled_at: now,
+      cod_reconciled_by: 'rider',
+    }).eq('id', orderId).eq('rider_id', riderId);
+    if (error) return res.status(500).json({ error: 'Failed to mark COD submitted.' });
+    return res.status(200).json({ success: true });
+  }
+
   return res.status(404).end();
 }

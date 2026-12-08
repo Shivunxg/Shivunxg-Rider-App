@@ -260,7 +260,7 @@ export default function App() {
 
     // Load initial state
     Promise.all([
-      supabase.from('delivery_orders').select('*').eq('rider_id', targetRiderId).order('created_at', { ascending: false }),
+      supabase.from('delivery_orders').select('*').eq('rider_id', targetRiderId).or(`scheduled_date.eq.${new Date().toISOString().slice(0,10)},status.not.in.(DELIVERED,CANCELLED,RTO_COMPLETE)`).order('created_at', { ascending: false }),
       supabase.from('riders').select('*, hub:hubs!hub_id(id,name), active_hub:hubs!active_hub_id(id,name)').eq('id', targetRiderId).single(),
       supabase.from('sos_alerts').select('*').eq('rider_id', targetRiderId).order('created_at', { ascending: false }),
       supabase.from('rider_locations').select('lat,lng').eq('rider_id', targetRiderId).single(),
@@ -336,12 +336,17 @@ export default function App() {
   // Refetch orders when app comes back to foreground (catches missed WebSocket events)
   useEffect(() => {
     if (!targetRiderId || trackParam) return;
+    const sb = createClient(
+      import.meta.env.VITE_SUPABASE_URL as string,
+      import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+    );
     const refresh = () => {
       if (document.visibilityState !== 'visible') return;
-      supabase
+      sb
         .from('delivery_orders')
         .select('*')
         .eq('rider_id', targetRiderId)
+        .or(`scheduled_date.eq.${new Date().toISOString().slice(0,10)},status.not.in.(DELIVERED,CANCELLED,RTO_COMPLETE)`)
         .order('created_at', { ascending: false })
         .then(({ data }) => {
           if (data) setOrders((data as Record<string, unknown>[]).map(fromDbOrder));
@@ -1115,7 +1120,6 @@ export default function App() {
             activeOrderId={activeOrderId}
             riderLat={telemetry.lat}
             riderLng={telemetry.lng}
-            authToken={riderToken}
             onSelectOrder={handleSelectOrder}
             onStartShift={() => handleShiftAction('check_in')}
             onOpenEndShift={() => setActiveTab('reconcile')}
@@ -1230,6 +1234,7 @@ export default function App() {
           <EndShiftReconciliationView
             rider={rider}
             orders={orders}
+            authToken={riderToken ?? ''}
             onBack={() => setActiveTab('orders')}
             onConfirmEndShift={async () => {
               if (rider.isOnline) {
