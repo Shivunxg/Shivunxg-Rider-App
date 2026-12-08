@@ -38,6 +38,7 @@ import { ShiftHeartbeatView } from './components/ShiftHeartbeatView';
 import { EndShiftReconciliationView } from './components/EndShiftReconciliationView';
 import { RiderProfileView } from './components/RiderProfileView';
 import { QuickSosModal } from './components/QuickSosModal';
+import { UpdateBanner } from './components/UpdateBanner';
 
 
 type NavTab =
@@ -1302,6 +1303,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      <UpdateBanner />
     </div>
   );
 }
